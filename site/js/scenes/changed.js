@@ -301,11 +301,13 @@ export function update(step, { animate }) {
       S.fitA.attr("stroke-dasharray", `${n} ${n}`).attr("stroke-dashoffset", n).transition().duration(1100).ease(d3.easeCubicInOut).attr("stroke-dashoffset", 0).on("end", function () {
         d3.select(this).attr("stroke-dasharray", null);
       });
-      S.fitB.interrupt().attr("d", line(b)).attr("opacity", 0).transition().delay(1000).duration(500).attr("opacity", 1);
+      // the summer segment is drawn only for ring time (a straight line); one post-summer session
+      // can't show a curve's shape, so brightness stops at June 8
+      S.fitB.interrupt().attr("d", line(b)).attr("opacity", 0).transition().delay(1000).duration(500).attr("opacity", st.metric === "decay" ? 1 : 0);
     } else {
       S.fitA.attr("stroke-dasharray", null).attr("stroke-dashoffset", null);
       go(S.fitA).attr("d", line(a)).attr("opacity", st.fit && live ? 1 : 0);
-      go(S.fitB).attr("d", line(b)).attr("opacity", st.fit && live ? 1 : 0);
+      go(S.fitB).attr("d", line(b)).attr("opacity", st.fit && live && st.metric === "decay" ? 1 : 0);
     }
     return;
   }
@@ -397,7 +399,7 @@ export function intro(step) {
     .attr("r", r);
   if (st.fit) {
     S.fitA.transition().delay(900).duration(500).attr("opacity", 1);
-    S.fitB.transition().delay(900).duration(500).attr("opacity", 1);
+    S.fitB.transition().delay(900).duration(500).attr("opacity", st.metric === "decay" ? 1 : 0);
   }
 }
 

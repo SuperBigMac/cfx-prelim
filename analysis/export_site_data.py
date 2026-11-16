@@ -77,6 +77,7 @@ def findings(fx) -> dict:
         "B1": effect(fx, "pooled", "sc_rel", "B1"),
         "B2": effect(fx, "pooled", "sc_rel", "B2"),
         "B1_drop_first": effect(fx, "pooled", "sc_rel", "B1", "drop_first"),
+        "B1_drop_last": effect(fx, "pooled", "sc_rel", "B1", "drop_last"),
         "D1_tr1": effect(fx, "tr1", "fixed_hl1", "D1"),
         "D1_tr2": effect(fx, "tr2", "fixed_hl1", "D1"),
         # experiment 020 jackknife range of D1 (REPORT.md R5 table), 100 x log

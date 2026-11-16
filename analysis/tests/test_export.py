@@ -78,3 +78,8 @@ def test_wander_notes(data):
         # the middle session is the reference, so the session values straddle 0
         vals = sorted(s["value"] for s in n["sessions"])
         assert abs(vals[7]) < 1e-6
+
+
+def test_drop_last_rise(data):
+    # the rise to June barely depends on the one post-summer session
+    assert round(data["findings"]["B1_drop_last"]["value"], 2) == 1.78
