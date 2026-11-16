@@ -1,8 +1,13 @@
 // Loads the exported data, fills every number in the text from it, and draws the charts.
 import { pm, upm, signed, thousands } from "./format.js";
+import { mountStory } from "./scrolly.js";
+import { prepareDrawIn, onFirstView } from "./motion.js";
+import { d3 } from "./theme.js";
 
 const DATA = ["findings", "sessions", "sections", "perkey", "use", "humidity", "wander"];
-const CHARTS = ["hero", "timeline", "decay", "brightness", "keyboard", "use", "plays", "humidity", "wander"];
+const CHARTS = ["hero", "timeline"];
+const SCENES = ["changed", "open"];
+const DRAW_IN = new Set(["timeline"]);
 
 async function load() {
   const entries = await Promise.all(
@@ -61,6 +66,7 @@ function mountCharts(data, modules) {
     el.style.height = "";
     const draw = () => mod.render(el, data, fig);
     draw();
+    if (DRAW_IN.has(name)) onFirstView(el, prepareDrawIn(d3.select(el).select("svg")));
     let last = el.clientWidth;
     let timer;
     new ResizeObserver(() => {
@@ -90,6 +96,12 @@ async function main() {
     await Promise.all(CHARTS.map(async (n) => [n, await import(`./charts/${n}.js`)])),
   );
   mountCharts(data, modules);
+  const scenes = Object.fromEntries(
+    await Promise.all(SCENES.map(async (n) => [n, await import(`./scenes/${n}.js`)])),
+  );
+  for (const story of document.querySelectorAll(".story[data-story]")) {
+    mountStory(story, scenes[story.dataset.story], data);
+  }
   document.documentElement.dataset.ready = "true";
 }
 

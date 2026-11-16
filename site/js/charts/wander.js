@@ -25,6 +25,7 @@ export function render(el, data, fig) {
       .join("g");
     sel
       .append("rect")
+      .attr("data-bar", 1)
       .attr("x", 0)
       .attr("y", (b) => b.y)
       .attr("width", (b) => Math.max(2, x(b.v)))

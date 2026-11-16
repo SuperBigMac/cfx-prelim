@@ -8,6 +8,12 @@ concert grand change as it is played in? Preliminary results, not peer reviewed.
 - `index.html`, `site/`: the website. The text lives in `index.html`; every number in it is
   filled in from `site/data/*.json`, and the charts are drawn in the browser with D3
   (`site/js/charts/`, one file per chart).
+  - The two middle sections are scroll-driven stories: one chart stays pinned while short text
+    steps scroll past (`site/js/scrolly.js`), and each step changes the chart
+    (`site/js/scenes/changed.js` morphs one chart; `scenes/open.js` crossfades between four).
+    To add a step, add a `.step` with a new `data-step` name in `index.html` and handle that
+    name in the scene. All motion goes through `site/js/motion.js` and is skipped when the
+    reader's system asks for reduced motion.
 - `analysis/`: the Python that makes `site/data/`. It reuses the study pipeline from the
   cfx-disklavier repo unchanged and fits nothing new.
   - `keys_analysis.py`: change by string section (bass A0–E2, wound; tenor F2–C♯5;

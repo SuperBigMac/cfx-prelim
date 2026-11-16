@@ -43,64 +43,82 @@
   </figure>
 </section>
 
-<section class="block" id="changed" aria-labelledby="changed-h">
+<section class="block story-block" id="changed" aria-labelledby="changed-h">
   <h2 id="changed-h">What has changed so far</h2>
-  <aside class="note"><p><b>CI</b> means confidence interval: how far an estimate could plausibly be off. We give it as ±, half the width of a 95% interval.</p></aside>
-  <p>Each dot below is one session: hundreds of notes from the two air microphones, each compared with its own typical value, then averaged. The line is the study's best-fitting curve.</p>
-
-  <h3 class="finding"><span class="num">1</span>Notes ring slightly longer</h3>
-  <aside class="note"><p><b>Ring time</b> is how long a note's fundamental, its lowest tone, takes to fade to half strength.</p></aside>
-  <p>Ring time is up <span data-fill="D1:upm"></span> from November to September. A straight line fits as well as anything fancier, and leaving out any one session keeps the estimate between <span data-fill="jk:range"></span>. Both air microphones show a rise, <span data-fill="D1_tr1:pm"></span> and <span data-fill="D1_tr2:pm"></span>, but the result is only clear when they're combined.</p>
-  <figure class="fig" data-chart="decay" aria-label="Ring time at each session, relative to its typical value, rising along a straight line from November 2025 to September 2026.">
-    <figcaption>Ring time at each session, compared with each note's typical value.</figcaption>
-  </figure>
-
-  <h3 class="finding"><span class="num">2</span>Brightness rose, then it's unclear</h3>
-  <aside class="note"><p><b>Brightness</b> is where a note's energy sits among its overtones, relative to its pitch. Higher is brighter.</p></aside>
-  <p>Brightness rose <span data-fill="B1:upm"></span> by June. Without the first session that becomes <span data-fill="B1_drop_first:pm"></span>, too uncertain to call. After the summer it's <span data-fill="B2:pm"></span>. Leveling off and falling back both still fit; only new sessions can tell them apart.</p>
-  <figure class="fig" data-chart="brightness" aria-label="Brightness at each session, rising from November to a peak in late spring, with a curve that flattens or dips after the summer.">
-    <figcaption>Brightness at each session. The dotted part of the curve crosses the summer, which had no sessions.</figcaption>
-  </figure>
-
-  <h3 class="finding"><span class="num">3</span>Brightness rose most in the wound bass</h3>
-  <p>Split by the piano's four string sections, brightness rose <span data-fill="sec:bass:B1:upm"></span> in the bass, where the strings are wound, and <span data-fill="sec:tenor:B1:upm"></span> in the tenor. It rose only <span data-fill="sec:low_treble:B1:upm"></span> in the low treble and didn't clearly change in the treble, <span data-fill="sec:treble:B1:pm"></span>. One average for the whole piano hides this.</p>
-  <aside class="note"><p>The study's planned test used five bands of the keyboard rather than these four sections, and it rejected "the same trend everywhere" (p = <span data-fill="register_p"></span>).</p></aside>
-  <p>Ring time can't be split this way yet: within each section it is too uncertain to call. Single keys are noisier still, so read the dots as a texture, not as a verdict on any one note.</p>
-  <figure class="fig" data-chart="keyboard" aria-label="Change from November to June for each key, drawn above a piano keyboard, with a bar and shaded interval for each of the four string sections.">
-    <figcaption>Each dot is one key; each bar is a section's estimate, with its 95% interval shaded. Switch between brightness (November to June) and ring time (November to September).</figcaption>
-  </figure>
+  <div class="story" data-story="changed">
+    <div class="story-graphic" aria-hidden="false">
+      <p class="graphic-title"></p>
+      <div class="chart-area"></div>
+    </div>
+    <div class="story-steps">
+      <div class="step" data-step="decay-dots">
+        <p>Each dot is one session: hundreds of notes from the two air microphones, each compared with its own typical value, then averaged.</p>
+        <p class="def"><b>Ring time</b> is how long a note's fundamental, its lowest tone, takes to fade to half strength.</p>
+      </div>
+      <div class="step" data-step="decay-fit">
+        <h3 class="finding"><span class="num">1</span>Notes ring slightly longer</h3>
+        <p>Ring time is up <span data-fill="D1:upm"></span> from November to September. A straight line fits as well as anything fancier, and leaving out any one session keeps the estimate between <span data-fill="jk:range"></span>.</p>
+        <p>Both air microphones show a rise, <span data-fill="D1_tr1:pm"></span> and <span data-fill="D1_tr2:pm"></span>, but the result is only clear when they're combined.</p>
+        <p class="def"><b>CI</b> means confidence interval: how far an estimate could plausibly be off. The ± is half the width of a 95% interval.</p>
+      </div>
+      <div class="step" data-step="bright">
+        <h3 class="finding"><span class="num">2</span>Brightness rose, then it's unclear</h3>
+        <p>Brightness rose <span data-fill="B1:upm"></span> from November to June.</p>
+        <p class="def"><b>Brightness</b> is where a note's energy sits among its overtones, relative to its pitch. Higher is brighter.</p>
+      </div>
+      <div class="step" data-step="bright-ends">
+        <p>Two sessions carry a lot of weight. Without the first one, the rise becomes <span data-fill="B1_drop_first:pm"></span>, too uncertain to call. After the summer it's <span data-fill="B2:pm"></span>.</p>
+        <p>Leveling off and falling back both still fit; only new sessions can tell them apart.</p>
+      </div>
+      <div class="step" data-step="sections">
+        <h3 class="finding"><span class="num">3</span>Brightness rose most in the wound bass</h3>
+        <p>Split by the piano's four string sections, brightness rose <span data-fill="sec:bass:B1:upm"></span> in the bass, where the strings are wound, and <span data-fill="sec:tenor:B1:upm"></span> in the tenor. It rose only <span data-fill="sec:low_treble:B1:upm"></span> in the low treble and didn't clearly change in the treble, <span data-fill="sec:treble:B1:pm"></span>.</p>
+        <p class="def">Each dot is one key; each bar is a section's estimate with its 95% interval shaded. The study's planned test used five bands of the keyboard rather than these four sections, and it rejected "the same trend everywhere" (p = <span data-fill="register_p"></span>).</p>
+      </div>
+      <div class="step" data-step="sections-ring">
+        <p>Ring time can't be split this way yet: within each section it is too uncertain to call, so the shaded intervals are wide.</p>
+        <p>Single keys are noisier still. Read the dots as a texture, not as a verdict on any one note.</p>
+      </div>
+    </div>
+  </div>
 </section>
 
-<section class="block" id="open" aria-labelledby="open-h">
+<section class="block story-block" id="open" aria-labelledby="open-h">
   <h2 id="open-h">What we can't rule out yet</h2>
-  <p>We can describe what changed. Several things could explain it, and with 15 dates we can't yet tell them apart.</p>
+  <p class="intro">We can describe what changed. Several things could explain it, and with 15 dates we can't yet tell them apart.</p>
+  <div class="story" data-story="open">
+    <div class="story-graphic">
+      <p class="graphic-title"></p>
+      <div class="chart-area"></div>
+    </div>
+    <div class="story-steps">
+      <div class="step" data-step="use">
+        <h3>Playing and time move together</h3>
+        <p>Estimated plays from the piano's key counter rise almost in step with the calendar (correlation <span data-fill="corr"></span>), so this data can't separate "played more" from "older".</p>
+        <p>The counter and the play log also disagree with each other, and nobody knows how much the piano was played over the summer.</p>
+      </div>
+      <div class="step" data-step="plays">
+        <h3>Keys played more didn't clearly change more</h3>
+        <p>Some keys were played ten times as often as others. But the bass and the treble were both played least, yet the bass brightened most and the treble least.</p>
+        <p>Within the bass, the more-played keys did brighten more, but they are also the higher bass notes, so pitch and playing are tangled. The formal test, which accounts for where each key sits, is inconclusive: for brightness, <span data-fill="dose:sc_rel"></span> per 10,000 plays.</p>
+        <p class="def">We don't show how loudly each key was played. Only the play log records loudness, and it failed our checks against the piano's own key counter.</p>
+      </div>
+      <div class="step" data-step="humidity">
+        <h3>Our humidity record is incomplete</h3>
+        <p>About <span data-fill="humidity:missing"></span> of the days between the first and last session have no reading so far. Readings after June 8 haven't been downloaded yet, and some may not have been kept.</p>
+        <p>We detect no humidity effect, but the test couldn't rule out one as large as the trend.</p>
+      </div>
+      <div class="step" data-step="wander">
+        <h3>Single notes vary a lot between sessions</h3>
+        <p>The same note replayed on the same day comes out within a few percent. Across sessions, a single note's ring time typically spreads 16 to 24%, far more than the average trend.</p>
+        <p>A fresh tuning changing how a note's strings interact is one idea; it's untested.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-  <h3>Playing and time move together</h3>
-  <p>Estimated plays from the piano's key counter rise almost in step with the calendar (correlation <span data-fill="corr"></span>), so this data can't separate "played more" from "older". The counter and the play log also disagree with each other.</p>
-  <figure class="fig" data-chart="use" aria-label="Estimated cumulative plays at each session, rising steadily from November to June, then nearly flat over the summer.">
-    <figcaption>Estimated cumulative plays at each session. Summer: no sessions, and how much playing happened is uncertain.</figcaption>
-  </figure>
-
-  <h3>Keys played more didn't clearly change more</h3>
-  <aside class="note"><p>We don't show how loudly each key was played. Only the play log records loudness, and it failed our checks against the piano's own key counter.</p></aside>
-  <p>Some keys were played ten times as often as others, which should help. But the pattern doesn't line up with playing: the bass and the treble were both played least, yet the bass brightened most and the treble least. Within the bass, the more-played keys did brighten more, but they are also the higher bass notes, so pitch and playing are tangled there too. The formal test, which accounts for where each key sits on the keyboard, is inconclusive: for brightness, <span data-fill="dose:sc_rel"></span> per 10,000 plays.</p>
-  <figure class="fig" data-chart="plays" aria-label="Change for each key plotted against how many times that key was played, coloured by string section.">
-    <figcaption>Each dot is one key, coloured by string section.</figcaption>
-  </figure>
-
-  <h3>Our humidity record is incomplete</h3>
-  <p>About <span data-fill="humidity:missing"></span> of the days between the first and last session have no reading so far. Readings after June 8 haven't been downloaded yet, and some may not have been kept. We detect no humidity effect, but the test couldn't rule out one as large as the trend.</p>
-  <figure class="fig" data-chart="humidity" aria-label="Room humidity from November 2025 to June 2026, between about 35 and 55 percent, with gaps, and nothing after June 8.">
-    <figcaption>Room humidity, every 12 hours. Readings after June 8 are not yet downloaded.</figcaption>
-  </figure>
-
-  <h3>Single notes vary a lot between sessions</h3>
-  <p>The same note replayed on the same day comes out within a few percent. Across sessions, a single note's ring time typically spreads 16 to 24%, far more than the average trend. A fresh tuning changing how a note's strings interact is one idea; it's untested.</p>
-  <figure class="fig" data-chart="wander" aria-label="For three same-day comparisons, the typical spread of one note's ring time within the day, about 2 to 5 percent, against its spread across sessions, about 16 to 24 percent.">
-    <figcaption>Typical spread in one note's ring time, within a day and across sessions, for the same notes.</figcaption>
-  </figure>
-
-  <h3>Also on our list</h3>
+<section class="block" id="list" aria-labelledby="list-h">
+  <h2 id="list-h">Also on our list</h2>
   <div class="table-wrap">
   <table class="list">
     <thead><tr><th scope="col">Factor</th><th scope="col">Why it could matter</th><th scope="col">Where it stands</th></tr></thead>

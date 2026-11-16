@@ -41,6 +41,9 @@ def check(page, width, shots) -> list[str]:
     page.goto(page.base, wait_until="networkidle")
     page.wait_for_selector("html[data-ready=true]", timeout=15000)
     page.evaluate("document.fonts.ready")
+    if shots:
+        page.wait_for_timeout(2500)  # let the opening glissando finish
+        page.screenshot(path=str(Path(shots) / f"top_{width}.png"))
     empty = page.eval_on_selector_all(
         "[data-fill]",
         "els => els.filter(e => !e.textContent.trim()).map(e => e.dataset.fill)",
@@ -58,11 +61,32 @@ def check(page, width, shots) -> list[str]:
     )
     if sw > cw:
         problems.append(f"page scrolls sideways: {sw} > {cw}")
+    missing = page.eval_on_selector_all(
+        ".story",
+        "ss => ss.filter(s => !s.querySelector('.chart-area svg')).map(s => s.dataset.story)",
+    )
+    if missing:
+        problems.append(f"stories without a chart: {missing}")
+    steps = page.eval_on_selector_all(
+        ".story .step",
+        "els => els.map(e => [e.closest('.story').dataset.story, e.dataset.step])",
+    )
+    for story, step in steps:
+        page.eval_on_selector(
+            f'.story[data-story="{story}"] .step[data-step="{step}"]',
+            "e => e.scrollIntoView({block: 'center'})",
+        )
+        page.wait_for_timeout(1400)
+        got = page.eval_on_selector(
+            f'.story[data-story="{story}"]', "s => s.dataset.step"
+        )
+        if got != step:
+            problems.append(f"story {story}: scrolled to {step}, chart shows {got}")
+        if shots:
+            page.screenshot(path=str(Path(shots) / f"story_{width}_{story}_{step}.png"))
     if errors:
         problems.append(f"browser errors: {errors}")
-    if shots:
-        page.wait_for_timeout(2500)  # let the opening glissando finish
-        page.screenshot(path=str(Path(shots) / f"site_{width}.png"), full_page=True)
+
     return [f"{width}px: {p}" for p in problems]
 
 
