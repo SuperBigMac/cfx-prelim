@@ -263,6 +263,80 @@ def perkey_sessions() -> dict:
     }
 
 
+WANDER_NOTES = ("C#4", "F5", "A6")
+
+
+def wander_notes() -> dict:
+    """Ring time of a few notes at each session vs. the same note struck six times on Jun 8.
+
+    Common-window ring time (cw_hl1: from the peak for at most 3 s), so the long repeat strikes
+    compare with the 3 s session strikes. Velocity 64, first strike with the pedal up, the two air
+    mics averaged (geometric mean). Each note is shown in percent vs. its middle value across the
+    15 sessions.
+    """
+    import csv as _csv
+    import gzip as _gz
+
+    with _gz.open(h.STRIKES, "rt") as fh:
+        rows = [
+            row
+            for row in _csv.DictReader(fh)
+            if row["note"] in WANDER_NOTES
+            and row["vel"] == "64"
+            and row["track"] in ("tr1", "tr2")
+            and row["pitch_ok"] == "1"
+            and row["date"] != EXCLUDED.isoformat()
+            and row["cw_hl1"] not in ("", "nan")
+        ]
+
+    def gm(vals):
+        return float(np.exp(np.mean(np.log(vals))))
+
+    out = []
+    for note in WANDER_NOTES:
+        auto = {}
+        for row in rows:
+            if (
+                row["note"] == note
+                and row["role"] == "auto"
+                and row["kind"] == "short"
+                and row["strike"] == "1"
+            ):
+                auto.setdefault(row["date"], []).append(float(row["cw_hl1"]))
+        per_date = {d: gm(v) for d, v in auto.items() if len(v) == 2}
+        ref = float(np.median(list(per_date.values())))
+        rep = {}
+        for row in rows:
+            if (
+                row["note"] == note
+                and row["date"] == JUN8.isoformat()
+                and (
+                    row["role"] == "repeat"
+                    or (
+                        row["role"] == "auto"
+                        and row["kind"] == "short"
+                        and row["strike"] == "1"
+                    )
+                )
+            ):
+                rep.setdefault((row["role"], row["idx"]), {})[row["track"]] = float(
+                    row["cw_hl1"]
+                )
+        same_day = [gm(list(v.values())) for v in rep.values() if len(v) == 2]
+        out.append(
+            {
+                "note": note,
+                "sessions": [
+                    {"date": d, "value": round(100 * (v / ref - 1), 3)}
+                    for d, v in sorted(per_date.items())
+                ],
+                "same_day_date": JUN8.isoformat(),
+                "same_day": [round(100 * (v / ref - 1), 3) for v in same_day],
+            }
+        )
+    return {"notes": out, "metric": "cw_hl1", "velocity": 64}
+
+
 def build() -> dict:
     fx = effects()
     return {
@@ -274,6 +348,7 @@ def build() -> dict:
         "use": use(),
         "humidity": humidity(),
         "wander": wander(),
+        "wander_notes": wander_notes(),
     }
 
 

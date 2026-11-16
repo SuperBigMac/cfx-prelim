@@ -13,7 +13,7 @@ const TITLES = {
   use: "Notes played since delivery, at each session (estimated from the key counter)",
   plays: "Change per key (fitted; 0 = no change) vs. notes played on that key over the same period",
   humidity: "Room relative humidity, every 12 hours",
-  wander: "How much one note's ring time varies: same day vs. across sessions (half the notes vary more, half less)",
+  wander: "Ring time of three notes at each session, and six strikes of each on one day",
 };
 
 let S = null;
@@ -82,7 +82,7 @@ export function highlight(step, { animate }) {
   const L = S.layers[step];
   const api = L?.chart._api;
   if (!api) return;
-  const o = overlay(api.g, animate ? 650 : 0);
+  const o = api.g ? overlay(api.g, animate ? 650 : 0) : null;
   if (step === "use") {
     const p = api.pts;
     const a = p[p.length - 2];
@@ -111,7 +111,10 @@ export function highlight(step, { animate }) {
     }
     for (const [a, b] of gaps) box(o, api.x(a), api.y(62), api.x(b), api.y(28));
   } else if (step === "wander") {
-    const r = api.rows[0];
-    box(o, 0, 20, api.x(r.across) + 34, 64);
+    // the tight same-day clusters
+    for (const c of api.clusters) {
+      const oc = overlay(c.g, animate ? 650 : 0);
+      box(oc, c.x0, c.y0, c.x1, c.y1);
+    }
   }
 }

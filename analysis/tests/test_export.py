@@ -66,3 +66,15 @@ def test_perkey_sessions(data):
     assert all(len(row) == 15 for row in m["values"])
     flat = [v for row in m["values"] for v in row if v is not None]
     assert len(flat) > 0.9 * 15 * len(m["keys"])
+
+
+def test_wander_notes(data):
+    w = data["wander_notes"]
+    assert [n["note"] for n in w["notes"]] == ["C#4", "F5", "A6"]
+    for n in w["notes"]:
+        assert len(n["sessions"]) == 15
+        assert len(n["same_day"]) == 6
+        assert n["same_day_date"] == "2026-06-08"
+        # the middle session is the reference, so the session values straddle 0
+        vals = sorted(s["value"] for s in n["sessions"])
+        assert abs(vals[7]) < 1e-6
