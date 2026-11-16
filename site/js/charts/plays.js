@@ -51,4 +51,8 @@ export function render(el, data, fig) {
     (k) =>
       `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>Played ${thousands(k.plays)} times<br>${feat.label} change, ${feat.window} (fitted): ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}`,
   );
+  const api = { g, x, y, w, h, keys, feat };
+  el._api = api;
+  el.dispatchEvent(new CustomEvent("redrawn"));
+  return api;
 }

@@ -16,6 +16,7 @@ export function mountStory(story, scene, data) {
     for (const s of steps) s.classList.toggle("active", s.dataset.step === step);
     if (title) title.textContent = scene.title(step);
     scene.update(step, { animate });
+    scene.highlight?.(step, { animate });
   };
 
   scene.render(area, data, size());
@@ -23,6 +24,7 @@ export function mountStory(story, scene, data) {
   onFirstView(area, () => {
     seen = true;
     scene.intro?.(current);
+    scene.highlight?.(current, { animate: true });
   });
 
   // The reading line sits a little below the middle of the screen.
@@ -46,6 +48,7 @@ export function mountStory(story, scene, data) {
     timer = setTimeout(() => {
       scene.render(area, data, size());
       scene.update(current, { animate: false });
+      scene.highlight?.(current, { animate: false });
     }, 120);
   }).observe(area);
 }

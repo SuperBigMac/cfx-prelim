@@ -284,3 +284,11 @@ table.list tbody th { font-weight: 600; white-space: nowrap; }
   .player { flex-wrap: wrap; }
   .player .when { width: 100%; }
 }
+
+/* text phrases that match a highlight on the chart */
+mark {
+  color: inherit;
+  background: linear-gradient(transparent 58%, rgba(255, 224, 138, 0.45) 58%);
+  padding: 0 1px;
+}
+.step.active mark { background: linear-gradient(transparent 12%, rgba(255, 224, 138, 0.85) 12%); }

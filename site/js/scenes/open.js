@@ -2,6 +2,7 @@
 // each drawn in the first time it is shown.
 import { d3 } from "../theme.js";
 import { dur, prepareDrawIn } from "../motion.js";
+import { overlay, box } from "../highlight.js";
 import * as use from "../charts/use.js";
 import * as plays from "../charts/plays.js";
 import * as humidity from "../charts/humidity.js";
@@ -12,7 +13,7 @@ const TITLES = {
   use: "Notes played since delivery, at each session (estimated from the key counter)",
   plays: "Change per key (fitted; 0 = no change) vs. notes played on that key over the same period",
   humidity: "Room relative humidity, every 12 hours",
-  wander: "Spread of one note's ring time (median standard deviation): same day vs. across sessions",
+  wander: "How much one note's ring time varies: same day vs. across sessions (half the notes vary more, half less)",
 };
 
 let S = null;
@@ -34,6 +35,9 @@ export function render(el, data) {
     el.append(layer);
     mod.render(chart, data, layer);
     layers[name] = { layer, chart, mod, play: null };
+    chart.addEventListener("redrawn", () => {
+      if (S?.active === name) highlight(name, { animate: false });
+    });
   }
   const shown = S?.shown || new Set();
   const introDone = S?.introDone || false;
@@ -70,4 +74,44 @@ export function intro(step) {
   if (!S) return;
   S.introDone = true;
   playLayer(step, true);
+}
+
+// What each step points at. Charts expose their scales on el._api.
+export function highlight(step, { animate }) {
+  if (!S) return;
+  const L = S.layers[step];
+  const api = L?.chart._api;
+  if (!api) return;
+  const o = overlay(api.g, animate ? 650 : 0);
+  if (step === "use") {
+    const p = api.pts;
+    const a = p[p.length - 2];
+    const b = p[p.length - 1];
+    box(o, api.x(a.d), api.y(Math.max(a.plays, b.plays)), api.x(b.d), api.y(Math.min(a.plays, b.plays)), "Summer: the counter barely moves", { above: false, anchor: "end" });
+  } else if (step === "plays") {
+    // bring the bass and treble forward, fade the rest, and label each group where it sits
+    const bright = api.feat.key === "sc_rel";
+    const focus = new Set(["bass", "treble"]);
+    api.g.selectAll("path").filter((k) => k && k.section).transition().duration(dur(animate ? 400 : 0))
+      .attr("fill-opacity", (k) => (focus.has(k.section) ? 1 : 0.15));
+    const [d0, d1] = api.y.domain();
+    const c = (v) => Math.max(d0, Math.min(d1, v));
+    for (const sec of ["bass", "treble"]) {
+      const ks = api.keys.filter((k) => k.section === sec);
+      const cx = d3.median(ks, (k) => api.x(Math.max(500, k.plays)));
+      const top = d3.min(ks, (k) => api.y(c(k.value)));
+      const text = sec === "bass" ? (bright ? "Bass: played little, brightened most" : "Bass") : bright ? "Treble: played little, barely changed" : "Treble";
+      o.append("text").attr("class", "lab strong").attr("x", cx).attr("y", Math.max(12, top - 10)).attr("text-anchor", "middle").style("font-size", "13px").attr("stroke", "#fff").attr("stroke-width", 4).style("paint-order", "stroke").text(text);
+    }
+  } else if (step === "humidity") {
+    box(o, api.x(api.last), 0, api.w, api.h);
+    const gaps = [];
+    for (let i = 1; i < api.pts.length; i++) {
+      if (api.pts[i].t - api.pts[i - 1].t > 2 * 864e5) gaps.push([api.pts[i - 1].t, api.pts[i].t]);
+    }
+    for (const [a, b] of gaps) box(o, api.x(a), api.y(62), api.x(b), api.y(28));
+  } else if (step === "wander") {
+    const r = api.rows[0];
+    box(o, 0, 20, api.x(r.across) + 34, 64);
+  }
 }

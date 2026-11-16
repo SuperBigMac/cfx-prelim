@@ -1,6 +1,6 @@
 // One note's partial spectrum, session by session. Bars are each partial's share of the note's
-// energy; the outline is the note's median over the sessions; "Change" shows each partial's
-// difference from that median. Play steps through the sessions.
+// energy; the outline is each partial's middle value across the sessions; "Change" shows each
+// partial's difference from that middle value. Play steps through the sessions.
 import { d3, C, frame, hover, parseDay } from "../theme.js";
 import { dur, reduced } from "../motion.js";
 
@@ -43,7 +43,7 @@ function controls(fig, data, rerender) {
     </div>
     <div class="toggle" role="group" aria-label="View">
       <button type="button" data-mode="spectrum" aria-pressed="true">Spectrum</button>
-      <button type="button" data-mode="change" aria-pressed="false">Change vs. median</button>
+      <button type="button" data-mode="change" aria-pressed="false">Change vs. middle</button>
     </div>
     <div class="player">
       <button type="button" class="play" aria-label="Play through the sessions">Play</button>
@@ -156,7 +156,7 @@ function draw(el, data, fig, animate) {
     .attr("class", "lab")
     .attr("x", 0)
     .attr("y", -10)
-    .text(change ? `Each partial vs. its median over the sessions, ${M.note}` : `Share of ${M.note}'s energy in each partial`);
+    .text(change ? `Each partial vs. its middle value across the sessions, ${M.note}` : `Share of ${M.note}'s energy in each partial`);
   if (change) g.append("line").attr("class", "zero").attr("x2", w).attr("y1", y(0)).attr("y2", y(0));
 
   // bars for the current session
@@ -192,13 +192,42 @@ function draw(el, data, fig, animate) {
   el._prev = { note: M.note, mode: state.mode, vals: vals.map(yv) };
   hover(bars, (d) =>
     d.v == null
-      ? `<b>Partial ${d.k}</b><br>Not above the noise this session`
+      ? `<b>Partial ${d.k}</b><br>Not measured this session: one of the two microphones didn't pick it up clearly above the room's background noise`
       : change
-        ? `<b>Partial ${d.k}</b><br>${d.v - d.med >= 0 ? "+" : "−"}${Math.abs(d.v - d.med).toFixed(1)} dB vs. its median over the sessions`
-        : `<b>Partial ${d.k}</b><br>${d.v.toFixed(1)} dB of the note's energy (median ${d.med?.toFixed(1)} dB)`,
+        ? `<b>Partial ${d.k}</b><br>${d.v - d.med >= 0 ? "+" : "−"}${Math.abs(d.v - d.med).toFixed(1)} dB vs. its middle value across the sessions`
+        : `<b>Partial ${d.k}</b><br>${d.v.toFixed(1)} dB of the note's energy (middle value across sessions ${d.med?.toFixed(1)} dB)`,
   );
 
-  // median outline (spectrum view)
+  // partials not measured this session: a dashed outline where the bar would usually be
+  const missing = vals.filter((d) => d.v == null && d.med != null);
+  const mg = g
+    .append("g")
+    .selectAll("rect")
+    .data(missing)
+    .join("rect")
+    .attr("x", (d) => x(d.k))
+    .attr("width", x.bandwidth())
+    .attr("y", (d) => (change ? y(1.5) : y(Math.max(FLOOR, d.med))))
+    .attr("height", (d) => (change ? y(-1.5) - y(1.5) : h - y(Math.max(FLOOR, d.med))))
+    .attr("fill", "none")
+    .attr("stroke", C.ink)
+    .attr("stroke-width", 1.25)
+    .attr("stroke-dasharray", "3 3");
+  hover(mg, (d) => `<b>Partial ${d.k}</b><br>Not measured this session: one of the two microphones didn't pick it up clearly above the room's background noise`);
+  g.selectAll("text.nm")
+    .data(missing)
+    .join("text")
+    .attr("class", "lab nm")
+    .attr("x", (d) => x(d.k))
+    .attr("y", (d) => (change ? y(1.5) : y(Math.max(FLOOR, d.med))) - 6)
+    .attr("text-anchor", "start")
+    .attr("stroke", "#fff")
+    .attr("stroke-width", 3)
+    .style("paint-order", "stroke")
+    .style("font-size", "11px")
+    .text("not measured");
+
+  // middle-value outline (spectrum view)
   if (!change) {
     g.append("g")
       .selectAll("line")
@@ -243,7 +272,7 @@ function draw(el, data, fig, animate) {
     .attr("class", "lab")
     .attr("x", 0)
     .attr("y", sy0 - 8)
-    .text(narrow ? `${M.note} brightness by session; median ${M.scMed.toFixed(2)}` : `${M.note} brightness at each session (centroid, in partial numbers); median ${M.scMed.toFixed(2)}`);
+    .text(narrow ? `${M.note} brightness by session; middle ${M.scMed.toFixed(2)}` : `${M.note} brightness at each session (centroid, in partial numbers); middle value ${M.scMed.toFixed(2)}`);
   g.append("line").attr("x2", w).attr("y1", syy(M.scMed)).attr("y2", syy(M.scMed)).attr("stroke", C.rule).attr("stroke-dasharray", "3 4");
   const sd = g
     .append("g")
@@ -261,7 +290,7 @@ function draw(el, data, fig, animate) {
       state.i = M.sessions.indexOf(s);
       draw(el, data, fig, true);
     });
-  hover(sd, (s) => `<b>${fmtDay(parseDay(s.date))}</b><br>Brightness ${s.sc_rel.toFixed(2)} (median ${M.scMed.toFixed(2)})<br>Click to show this session`);
+  hover(sd, (s) => `<b>${fmtDay(parseDay(s.date))}</b><br>Brightness ${s.sc_rel.toFixed(2)} (middle value ${M.scMed.toFixed(2)})<br>Click to show this session`);
   const miss = M.missing.map(parseDay);
   g.append("g")
     .selectAll("text")

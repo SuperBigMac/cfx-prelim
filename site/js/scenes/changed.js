@@ -3,6 +3,7 @@
 import { d3, C, SECTION, SECTIONS, NOTE, keyLayout, drawKeys, hover, showTip, hideTip, parseDay } from "../theme.js";
 import { dur, reduced } from "../motion.js";
 import { pm, signed, day, thousands } from "../format.js";
+import { overlay, ring, bracket, box } from "../highlight.js";
 
 const STATES = {
   "decay-dots": { mode: "time", metric: "decay", fit: false, ends: false },
@@ -15,11 +16,11 @@ const STATES = {
 };
 const DOMAIN = { decay: [-4, 4], bright: [-2, 2], sc_rel: [-6, 16], fixed_hl1: [-50, 70] };
 const TITLES = {
-  "decay-dots": "Ring time at each session, vs. each note's median over all 15 sessions",
-  "decay-fit": "Ring time at each session, vs. each note's median over all 15 sessions, with the fitted trend",
-  bright: "Brightness at each session, vs. each note's median over all 15 sessions, with the fitted trend",
-  "bright-ends": "Brightness vs. each note's median over all 15 sessions: the first session and the one after summer",
-  "bright-map": "Brightness of each key at each session, vs. that key's median over all 15 sessions",
+  "decay-dots": "Ring time at each session, vs. each note's middle value across the 15 sessions",
+  "decay-fit": "Ring time at each session, vs. each note's middle value across the 15 sessions, with the fitted trend",
+  bright: "Brightness at each session, vs. each note's middle value across the 15 sessions, with the fitted trend",
+  "bright-ends": "Brightness vs. each note's middle value across the 15 sessions: the first session and the one after summer",
+  "bright-map": "Brightness of each key at each session, vs. that key's middle value across the 15 sessions",
   sections: "Brightness change per key and string section, Nov 17 to Jun 8 (fitted)",
   "sections-ring": "Ring time change per key and string section, Nov 17 to Sep 25 (fitted)",
 };
@@ -169,7 +170,7 @@ export function render(el, data, { width, height }) {
     .attr("height", Math.max(1, rowH - 1.5))
     .attr("fill", (c) => color(c.v))
     .on("pointerenter pointermove", (e, c) =>
-      showTip(e, `<b>${NOTE(c.k)}</b>, ${shortDate(ps.dates[c.di])}<br>Brightness ${signed(c.v)} vs. this key's median over all 15 sessions`),
+      showTip(e, `<b>${NOTE(c.k)}</b>, ${shortDate(ps.dates[c.di])}<br>Brightness ${signed(c.v)} vs. this key's middle value across the 15 sessions`),
     )
     .on("pointerleave", hideTip);
   mapG
@@ -185,9 +186,9 @@ export function render(el, data, { width, height }) {
   mapG
     .append("text")
     .attr("class", "lab")
-    .attr("x", w / 2)
+    .attr("x", w)
     .attr("y", rowY(nRows - 1) - gapExtra / 2 + 2)
-    .attr("text-anchor", "middle")
+    .attr("text-anchor", "end")
     .text("Summer: no sessions");
   const gid = "map-gradient";
   const grad = svg.append("defs").append("linearGradient").attr("id", gid);
@@ -200,11 +201,11 @@ export function render(el, data, { width, height }) {
   leg.append("text").attr("class", "lab").attr("x", -6).attr("y", 8).attr("text-anchor", "end").text("Duller");
   leg.append("text").attr("class", "lab").attr("x", lw + 6).attr("y", 8).text("Brighter");
 
-  S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, kb, keyG, wound, mapG, mapRows, yNote, narrow, step: null, intro: S?.intro || reduced() };
+  S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, kb, keyG, wound, mapG, mapRows, yNote, map: { rowY, rowH, edges, keys: ps.keys }, narrow, step: null, intro: S?.intro || reduced() };
   hover(dots, (d) => {
     const metric = S.metric || "decay";
     const label = metric === "decay" ? "Ring time" : "Brightness";
-    return `<b>${day(d.date)}</b><br>${label}: ${signed(d[metric])} vs. each note's median over all 15 sessions${ENDS[d.date] && S.ends ? `<br>${ENDS[d.date]}` : ""}`;
+    return `<b>${day(d.date)}</b><br>${label}: ${signed(d[metric])} vs. each note's middle value across the 15 sessions${ENDS[d.date] && S.ends ? `<br>${ENDS[d.date]}` : ""}`;
   });
 }
 
@@ -259,7 +260,7 @@ export function update(step, { animate }) {
   go(S.zero).attr("opacity", 1);
 
   if (st.mode === "time") {
-    S.yNote.text(S.narrow ? "0 = each note's median" : "0 = each note's median over all 15 sessions");
+    S.yNote.text(S.narrow ? "0 = each note's middle session" : "0 = each note's middle value across the 15 sessions");
     S.metric = st.metric;
     S.ends = st.ends;
     axisY(t, DOMAIN[st.metric], S.hTime, animate);
@@ -390,5 +391,67 @@ export function intro(step) {
   if (st.fit) {
     S.fitA.transition().delay(900).duration(500).attr("opacity", 1);
     S.fitB.transition().delay(900).duration(500).attr("opacity", 1);
+  }
+}
+
+// What each step points at on the chart. Drawn after the step's morph has settled.
+export function highlight(step, { animate }) {
+  if (!S) return;
+  const o = overlay(S.g, animate ? 900 : 0);
+  if (!S.intro) return;
+  const D = S.data;
+  const ses = D.sessions.sessions;
+  const xd = (d) => S.x(parseDay(d));
+  const fit = (key) => S.fitPts(key);
+  const secRow = (section, feature, estimand) =>
+    D.sections.find((s) => s.section === section && s.feature === feature && s.estimand === estimand);
+  const secBox = (s, text, anchor = "start") => {
+    const [x0, x1] = S.L.span(s.lo_midi, s.hi_midi);
+    const [d0, d1] = S.y.domain();
+    const c = (v) => Math.max(d0, Math.min(d1, v));
+    box(o, x0 + 2, S.y(c(s.ci_hi)), x1 - 2, S.y(c(s.ci_lo)), text, { anchor });
+  };
+
+  if (step === "decay-dots") {
+    const lo = d3.least(ses, (s) => s.decay);
+    const hi = d3.greatest(ses, (s) => s.decay);
+    ring(o, xd(lo.date), S.y(lo.decay), { text: `${shortDate(lo.date)}: ${signed(lo.decay)}`, dx: 18, dy: 5 });
+    ring(o, xd(hi.date), S.y(hi.decay), { text: `${shortDate(hi.date)}: ${signed(hi.decay)}`, dx: -18, dy: 5, anchor: "end" });
+  } else if (step === "decay-fit" || step === "bright") {
+    const key = step === "bright" ? "bright" : "decay";
+    const f = fit(key);
+    const a = f[0];
+    const b = key === "bright" ? f[Math.max(0, S.split - 1)] : f[f.length - 1];
+    o.append("line")
+      .attr("x1", S.x(a[0]))
+      .attr("x2", S.x(b[0]) + 14)
+      .attr("y1", S.y(a[1]))
+      .attr("y2", S.y(a[1]))
+      .attr("stroke", C.ink)
+      .attr("stroke-dasharray", "3 4");
+    const est = key === "bright" ? D.findings.B1 : D.findings.D1;
+    bracket(o, S.x(b[0]) + 14, S.y(a[1]), S.y(b[1]), `${signed(est.value)}, ${key === "bright" ? "Nov 17 to Jun 8" : "Nov 17 to Sep 25"}`);
+  } else if (step === "bright-ends") {
+    for (const d of ["2025-11-17", "2026-09-25"]) {
+      const s = ses.find((v) => v.date === d);
+      ring(o, xd(d), S.y(s.bright), { r: 12 });
+    }
+  } else if (step === "bright-map") {
+    const { rowY, rowH, edges, keys } = S.map;
+    const col = (m) => keys.indexOf(m);
+    const xa = edges[col(21)][0];
+    const xb = edges[col(73)][1];
+    box(o, xa, rowY(0), xb, rowY(3) + rowH, "Early sessions: mostly blue (duller)", { anchor: "start" });
+    box(o, xa, rowY(8), xb, rowY(13) + rowH, "Spring: mostly gold (brighter)", { above: false });
+  } else if (step === "sections") {
+    const b = secRow("bass", "sc_rel", "B1");
+    const tr = secRow("treble", "sc_rel", "B1");
+    secBox(b, `Bass: ${signed(b.value)}`);
+    secBox(tr, `Treble: ${signed(tr.value)}`, "end");
+  } else if (step === "sections-ring") {
+    const b = secRow("bass", "fixed_hl1", "D1");
+    const tr = secRow("treble", "fixed_hl1", "D1");
+    secBox(b, `Bass: ±${b.pm.toFixed(0)}%`);
+    secBox(tr, `Treble: ±${tr.pm.toFixed(0)}%`, "end");
   }
 }

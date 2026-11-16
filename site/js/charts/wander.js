@@ -39,6 +39,10 @@ export function render(el, data, fig) {
       .attr("y", (b) => b.y + 14)
       .style("font-weight", 600)
       .text((b) => `${Math.round(b.v)}%`);
-    hover(sel, (b) => `<b>${r.label}</b><br>${b.kind}: median spread ${b.v.toFixed(1)}%<br>${r.n_series} note series`);
+    hover(sel, (b) => `<b>${r.label}</b><br>${b.kind}: spread ${b.v.toFixed(1)}% (half the notes vary more, half less)<br>${r.n_series} note series`);
   });
+  const api = { g, x, w, rowH, rows };
+  el._api = api;
+  el.dispatchEvent(new CustomEvent("redrawn"));
+  return api;
 }
