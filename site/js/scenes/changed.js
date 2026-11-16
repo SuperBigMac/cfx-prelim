@@ -72,7 +72,7 @@ export function render(el, data, { width, height }) {
   const [b0, b1] = L.span(SECTION.bass.lo, SECTION.bass.hi);
   const wound = g.append("g").attr("opacity", 0);
   wound.append("rect").attr("x", b0).attr("width", b1 - b0).attr("y", 0).attr("height", hKeys).attr("fill", `url(#${pid})`);
-  wound.append("text").attr("class", "lab ink").attr("x", b0 + 4).attr("y", -14).text("Wound strings");
+  wound.append("text").attr("class", "lab ink").attr("x", b0 + 4).attr("y", 14).text("Wound strings");
 
   const gridG = g.append("g").attr("class", "axis grid-axis");
   const zero = g.append("line").attr("class", "zero").attr("x1", 0).attr("x2", w);
@@ -140,7 +140,8 @@ export function render(el, data, { width, height }) {
     }
   }
   const keyG = g.append("g");
-  const yNote = g.append("text").attr("class", "lab").attr("x", w).attr("y", -14).attr("text-anchor", "end");
+  // y-axis title, top left: always names the measure, the comparison and the unit
+  const yNote = g.append("text").attr("class", "lab ink").attr("x", -m.left).attr("y", -14);
 
   // brightness map: one row per session (top = first), one column per key
   const ps = data.perkey_sessions;
@@ -198,7 +199,7 @@ export function render(el, data, { width, height }) {
   const lw = Math.min(120, w * 0.25);
   const leg = mapG.append("g").attr("transform", `translate(${w - lw - 58},-20)`);
   leg.append("rect").attr("width", lw).attr("height", 8).attr("rx", 2).attr("fill", `url(#${gid})`);
-  leg.append("text").attr("class", "lab").attr("x", -6).attr("y", 8).attr("text-anchor", "end").text("Duller");
+  leg.append("text").attr("class", "lab").attr("x", -6).attr("y", 8).attr("text-anchor", "end").text(narrow ? "Duller" : "vs. each key's middle value: duller");
   leg.append("text").attr("class", "lab").attr("x", lw + 6).attr("y", 8).text("Brighter");
 
   S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, kb, keyG, wound, mapG, mapRows, yNote, map: { rowY, rowH, edges, keys: ps.keys }, narrow, step: null, intro: S?.intro || reduced() };
@@ -246,7 +247,7 @@ export function update(step, { animate }) {
     go(S.wound).attr("opacity", 0);
     go(S.kb).attr("opacity", 1).attr("transform", `translate(0,${S.hKeys + 8})`);
     S.mapG.style("pointer-events", null).attr("opacity", 1);
-    S.yNote.text("");
+    S.yNote.text("Session");
     if (animate && !reduced()) {
       S.mapRows.interrupt().attr("opacity", 0).transition().delay((i) => 250 + i * 55).duration(350).attr("opacity", 1);
     } else {
@@ -260,7 +261,8 @@ export function update(step, { animate }) {
   go(S.zero).attr("opacity", 1);
 
   if (st.mode === "time") {
-    S.yNote.text(S.narrow ? "0 = each note's middle session" : "0 = each note's middle value across the 15 sessions");
+    const what = st.metric === "decay" ? "Ring time" : "Brightness";
+    S.yNote.text(S.narrow ? `${what} vs. each note's middle value (%)` : `${what} vs. each note's middle value across the 15 sessions (%)`);
     S.metric = st.metric;
     S.ends = st.ends;
     axisY(t, DOMAIN[st.metric], S.hTime, animate);
@@ -306,7 +308,11 @@ export function update(step, { animate }) {
   }
 
   // keys mode
-  S.yNote.text("0 = no change");
+  S.yNote.text(
+    st.feature === "sc_rel"
+      ? `Change in brightness, Nov 17 to Jun 8${S.narrow ? "" : ", fitted"} (%)`
+      : `Change in ring time, Nov 17 to Sep 25${S.narrow ? "" : ", fitted"} (%)`,
+  );
   const feat = st.feature;
   const estimand = feat === "fixed_hl1" ? "D1" : "B1";
   axisY(t, DOMAIN[feat], S.hKeys, animate);

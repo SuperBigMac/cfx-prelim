@@ -11,7 +11,7 @@ import * as wander from "../charts/wander.js";
 const LAYERS = { use, plays, humidity, wander };
 const TITLES = {
   use: "Notes played since delivery, at each session (estimated from the key counter)",
-  plays: "Change per key (fitted; 0 = no change) vs. notes played on that key over the same period",
+  plays: "Change per key vs. notes played on that key over the same period",
   humidity: "Room relative humidity, every 12 hours",
   wander: "Ring time of three notes at each session, and six strikes of each on one day",
 };
@@ -19,6 +19,10 @@ const TITLES = {
 let S = null;
 
 export function title(step) {
+  if (step === "plays") {
+    const f = S?.layers.plays.layer.dataset.feature === "fixed_hl1" ? ["ring time", "Nov 17 to Sep 25"] : ["brightness", "Nov 17 to Jun 8"];
+    return `Change in ${f[0]} per key, ${f[1]} (fitted), vs. notes played on that key over the same period`;
+  }
   return TITLES[step];
 }
 
@@ -36,7 +40,10 @@ export function render(el, data) {
     mod.render(chart, data, layer);
     layers[name] = { layer, chart, mod, play: null };
     chart.addEventListener("redrawn", () => {
-      if (S?.active === name) highlight(name, { animate: false });
+      if (S?.active !== name) return;
+      highlight(name, { animate: false });
+      const t = el.closest(".story")?.querySelector(".graphic-title");
+      if (t) t.textContent = title(name);
     });
   }
   const shown = S?.shown || new Set();

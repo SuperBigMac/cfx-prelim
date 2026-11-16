@@ -156,7 +156,11 @@ function draw(el, data, fig, animate) {
     .attr("class", "lab")
     .attr("x", 0)
     .attr("y", -10)
-    .text(change ? `Each partial vs. its middle value across the sessions, ${M.note}` : `Share of ${M.note}'s energy in each partial`);
+    .text(
+      change
+        ? `Change in each partial's share of ${M.note}'s energy vs. its middle value across sessions (dB)`
+        : `Share of ${M.note}'s energy in each partial (dB)`,
+    );
   if (change) g.append("line").attr("class", "zero").attr("x2", w).attr("y1", y(0)).attr("y2", y(0));
 
   // bars for the current session

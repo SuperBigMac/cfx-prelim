@@ -4,7 +4,7 @@ import { day, thousands } from "../format.js";
 
 export function render(el, data) {
   const pts = data.use.sessions.map((s) => ({ ...s, d: parseDay(s.date) }));
-  const { g, w, h } = frame(el, { height: 260, margin: { top: 14, right: 16, bottom: 28, left: 52 } });
+  const { g, w, h } = frame(el, { height: 260, margin: { top: 30, right: 16, bottom: 28, left: 52 } });
   const x = d3
     .scaleTime()
     .domain([new Date("2025-11-01T00:00"), new Date("2026-10-12T00:00")])
@@ -24,6 +24,7 @@ export function render(el, data) {
     )
     .call((a) => a.select(".domain").remove());
   timeAxis(g, x, h, w);
+  g.append("text").attr("class", "lab ink").attr("x", -52).attr("y", -14).text("Notes played since delivery (estimated from the key counter)");
   const line = d3
     .line()
     .x((d) => x(d.d))

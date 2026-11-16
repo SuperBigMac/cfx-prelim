@@ -24,23 +24,29 @@ export function render(el, data, fig) {
   const avail = (fig.clientHeight || 560) - legendH;
   const axisH = 24;
   const gap = 6;
-  const ph = Math.max(96, Math.min(170, (avail - axisH) / notes.length - gap));
+  const ph = Math.max(96, Math.min(170, (avail - axisH - 20) / notes.length - gap));
   const pw = W;
   const svg = d3
     .select(el)
     .append("svg")
     .attr("width", W)
-    .attr("height", notes.length * (ph + gap) + axisH)
+    .attr("height", notes.length * (ph + gap) + axisH + 20)
     .attr("role", "img")
     .attr("aria-label", fig.getAttribute("aria-label") || "");
   const m = { top: 20, right: 14, bottom: 4, left: 48 };
   const trend = data.sessions.fits.decay.map(([d, v]) => [parseDay(d), v]);
+  svg
+    .append("text")
+    .attr("class", "lab ink")
+    .attr("x", 0)
+    .attr("y", 13)
+    .text(W < 520 ? "Ring time vs. each note's middle value (%)" : "Ring time vs. each note's middle value across the 15 sessions (%)");
   const clusters = [];
 
   notes.forEach((n, i) => {
     const g = svg
       .append("g")
-      .attr("transform", `translate(${m.left},${i * (ph + gap) + m.top})`);
+      .attr("transform", `translate(${m.left},${i * (ph + gap) + m.top + 20})`);
     const w = pw - m.left - m.right;
     const h = ph - m.top - m.bottom;
     const x = d3
