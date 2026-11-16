@@ -1,6 +1,6 @@
 // "What has changed": one chart that morphs as the reader scrolls.
 // Steps: decay-dots -> decay-fit -> bright -> bright-ends -> sections -> sections-ring.
-import { d3, C, SECTION, SECTIONS, NOTE, keyLayout, drawKeys, hover, parseDay } from "../theme.js";
+import { d3, C, SECTION, SECTIONS, NOTE, keyLayout, drawKeys, hover, showTip, hideTip, parseDay } from "../theme.js";
 import { dur, reduced } from "../motion.js";
 import { pm, signed, day, thousands } from "../format.js";
 
@@ -9,6 +9,7 @@ const STATES = {
   "decay-fit": { mode: "time", metric: "decay", fit: true, ends: false },
   bright: { mode: "time", metric: "bright", fit: true, ends: false },
   "bright-ends": { mode: "time", metric: "bright", fit: true, ends: true },
+  "bright-map": { mode: "map" },
   sections: { mode: "keys", feature: "sc_rel" },
   "sections-ring": { mode: "keys", feature: "fixed_hl1" },
 };
@@ -18,9 +19,15 @@ const TITLES = {
   "decay-fit": "Ring time at each session, with the fitted trend",
   bright: "Brightness at each session, with the fitted trend",
   "bright-ends": "Brightness: the first session and the one after summer",
+  "bright-map": "Brightness of each key at each session, vs. that key's typical value",
   sections: "Brightness change by key and string section, November to June",
   "sections-ring": "Ring time change by key and string section, November to September",
 };
+const DULL = "#1f5f99";
+const BRIGHT = "#a0720a";
+const MID = "#f2f2ef";
+const CLAMP = 6;
+const shortDate = (s) => d3.timeFormat("%b %-d")(parseDay(s));
 const ENDS = { "2025-11-17": "First session", "2026-09-25": "After summer" };
 const fmtPct = (v) => (v === 0 ? "0" : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`);
 
@@ -133,7 +140,66 @@ export function render(el, data, { width, height }) {
   }
   const keyG = g.append("g");
 
-  S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, kb, keyG, wound, narrow, step: null, intro: reduced() };
+  // brightness map: one row per session (top = first), one column per key
+  const ps = data.perkey_sessions;
+  const centers = ps.keys.map((k) => L.center(k));
+  const edges = centers.map((c, i) => [
+    i ? (centers[i - 1] + c) / 2 : c - L.ww / 2,
+    i < centers.length - 1 ? (c + centers[i + 1]) / 2 : c + L.ww / 2,
+  ]);
+  const nRows = ps.dates.length;
+  const gapExtra = Math.round(hKeys * 0.1);
+  const rowH = (hKeys - gapExtra) / nRows;
+  const rowY = (i) => i * rowH + (i === nRows - 1 ? gapExtra : 0);
+  const color = d3.scaleLinear().domain([-CLAMP, 0, CLAMP]).range([DULL, MID, BRIGHT]).clamp(true);
+  const mapG = g.append("g").attr("opacity", 0).style("pointer-events", "none");
+  const mapRows = mapG
+    .selectAll("g.row")
+    .data(d3.range(nRows))
+    .join("g")
+    .attr("class", "row")
+    .attr("transform", (i) => `translate(0,${rowY(i)})`);
+  mapRows
+    .selectAll("rect")
+    .data((i) => ps.keys.map((k, ki) => ({ k, ki, di: i, v: ps.values[ki][i] })).filter((c) => c.v !== null))
+    .join("rect")
+    .attr("x", (c) => edges[c.ki][0])
+    .attr("width", (c) => Math.max(0.5, edges[c.ki][1] - edges[c.ki][0] - 0.6))
+    .attr("height", Math.max(1, rowH - 1.5))
+    .attr("fill", (c) => color(c.v))
+    .on("pointerenter pointermove", (e, c) =>
+      showTip(e, `<b>${NOTE(c.k)}</b>, ${shortDate(ps.dates[c.di])}<br>Brightness ${signed(c.v)} vs. its typical value`),
+    )
+    .on("pointerleave", hideTip);
+  mapG
+    .selectAll("text.rowlab")
+    .data(d3.range(nRows))
+    .join("text")
+    .attr("class", "lab")
+    .attr("x", -6)
+    .attr("y", (i) => rowY(i) + rowH / 2 + 4)
+    .attr("text-anchor", "end")
+    .style("font-size", "11px")
+    .text((i) => (narrow && i % 2 && i !== nRows - 1 ? "" : shortDate(ps.dates[i])));
+  mapG
+    .append("text")
+    .attr("class", "lab")
+    .attr("x", w / 2)
+    .attr("y", rowY(nRows - 1) - gapExtra / 2 + 2)
+    .attr("text-anchor", "middle")
+    .text("Summer: no sessions");
+  const gid = "map-gradient";
+  const grad = svg.append("defs").append("linearGradient").attr("id", gid);
+  grad.append("stop").attr("offset", "0%").attr("stop-color", DULL);
+  grad.append("stop").attr("offset", "50%").attr("stop-color", MID);
+  grad.append("stop").attr("offset", "100%").attr("stop-color", BRIGHT);
+  const lw = Math.min(120, w * 0.25);
+  const leg = mapG.append("g").attr("transform", `translate(${w - lw - 58},-20)`);
+  leg.append("rect").attr("width", lw).attr("height", 8).attr("rx", 2).attr("fill", `url(#${gid})`);
+  leg.append("text").attr("class", "lab").attr("x", -6).attr("y", 8).attr("text-anchor", "end").text("Duller");
+  leg.append("text").attr("class", "lab").attr("x", lw + 6).attr("y", 8).text("Brighter");
+
+  S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, kb, keyG, wound, mapG, mapRows, narrow, step: null, intro: reduced() };
   hover(dots, (d) => {
     const metric = S.metric || "decay";
     const label = metric === "decay" ? "Ring time" : "Brightness";
@@ -163,6 +229,32 @@ export function update(step, { animate }) {
   const t = d3.transition().duration(animate ? dur(900) : 0).ease(d3.easeCubicInOut);
   const go = (sel) => (animate ? sel.transition(t) : sel);
   const live = S.intro; // before the intro plays, marks stay hidden
+
+  if (st.mode === "map") {
+    go(S.gridG).attr("opacity", 0);
+    go(S.zero).attr("opacity", 0);
+    go(S.timeG).attr("opacity", 0);
+    go(S.dots).attr("opacity", 0).attr("r", 0);
+    S.dots.style("pointer-events", "none");
+    go(S.endLabels).attr("opacity", 0);
+    go(S.fitA).attr("opacity", 0);
+    go(S.fitB).attr("opacity", 0);
+    go(S.bands).attr("opacity", 0);
+    go(S.keyG.selectAll("circle")).attr("opacity", 0).attr("r", 0);
+    go(S.wound).attr("opacity", 0);
+    go(S.kb).attr("opacity", 1).attr("transform", `translate(0,${S.hKeys + 8})`);
+    S.mapG.style("pointer-events", null).attr("opacity", 1);
+    if (animate && !reduced()) {
+      S.mapRows.interrupt().attr("opacity", 0).transition().delay((i) => 250 + i * 55).duration(350).attr("opacity", 1);
+    } else {
+      S.mapRows.interrupt().attr("opacity", 1);
+    }
+    return;
+  }
+  go(S.mapG).attr("opacity", 0);
+  S.mapG.style("pointer-events", "none");
+  go(S.gridG).attr("opacity", 1);
+  go(S.zero).attr("opacity", 1);
 
   if (st.mode === "time") {
     S.metric = st.metric;

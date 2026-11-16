@@ -55,3 +55,14 @@ def test_files_small(tmp_path, monkeypatch):
     ex.main()
     for p in tmp_path.glob("*.json"):
         assert p.stat().st_size < 200 * 1024, p.name
+
+
+def test_perkey_sessions(data):
+    m = data["perkey_sessions"]
+    assert m["feature"] == "sc_rel"
+    assert len(m["dates"]) == 15 and m["dates"][0] == "2025-11-17"
+    assert 80 <= len(m["keys"]) <= 88
+    assert len(m["values"]) == len(m["keys"])
+    assert all(len(row) == 15 for row in m["values"])
+    flat = [v for row in m["values"] for v in row if v is not None]
+    assert len(flat) > 0.9 * 15 * len(m["keys"])

@@ -12,16 +12,26 @@
 <script type="module" src="site/js/main.js"></script>
 </head>
 <body>
-<header class="hero">
+<header class="hero" id="top">
   <div class="page">
     <h1>Does a new concert grand change as it is played in?</h1>
-    <p class="lede">Since November 2025 we've recorded the same notes on the same piano every few weeks. So far, a few of its measurements have shifted by a few percent. We don't yet know why, or whether anyone could hear it.</p>
-  </div>
-  <figure class="hero-keys" data-chart="hero" aria-label="The 88 keys of the piano, grouped into its four string sections: bass A0 to E2 with wound strings, tenor F2 to C sharp 5, low treble D5 to G6, and treble G sharp 6 to C8."></figure>
-  <div class="page">
-    <p class="context">A study of the 9-foot Yamaha CFX in Campbell Recital Hall, Stanford. Preliminary results, not peer reviewed.</p>
+    <p class="lede">A study of the 9-foot Yamaha CFX in Campbell Recital Hall, Stanford. We record the same notes every few weeks to find out whether the piano's sound changes as it is played in, and how.</p>
+    <p class="context">Preliminary results, not peer reviewed.</p>
   </div>
 </header>
+
+<nav class="toc" aria-label="Contents">
+  <div class="toc-inner">
+    <ul>
+      <li><a href="#measured">What we measured</a></li>
+      <li><a href="#changed">What has changed</a></li>
+      <li><a href="#open">What we can't rule out</a></li>
+      <li><a href="#list">Also on our list</a></li>
+      <li><a href="#next">Next steps</a></li>
+    </ul>
+  </div>
+  <div class="toc-progress" aria-hidden="true"><span></span></div>
+</nav>
 
 <main class="page">
 
@@ -69,6 +79,11 @@
       <div class="step" data-step="bright-ends">
         <p>Two sessions carry a lot of weight. Without the first one, the rise becomes <span data-fill="B1_drop_first:pm"></span>, too uncertain to call. After the summer it's <span data-fill="B2:pm"></span>.</p>
         <p>Leveling off and falling back both still fit; only new sessions can tell them apart.</p>
+      </div>
+      <div class="step" data-step="bright-map">
+        <p>Where on the keyboard did it change? Each row is one session and each column one key, coloured by how much brighter (gold) or duller (blue) that key was than its own typical value. The colours stop deepening at ±6%.</p>
+        <p>In the bass and tenor the early sessions run blue and the spring sessions gold. The low treble and treble stay close to neutral. Single cells are noisy; look for the broad patches.</p>
+        <p class="def">This shows where on the keyboard brightness changed. Which overtones changed would need another pass over the raw recordings.</p>
       </div>
       <div class="step" data-step="sections">
         <h3 class="finding"><span class="num">3</span>Brightness rose most in the wound bass</h3>

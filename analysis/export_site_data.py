@@ -25,6 +25,7 @@ import pandas as pd
 REPO = Path(os.environ.get("CFX_REPO", Path.cwd())).resolve()
 sys.path.insert(0, str(REPO / "analysis" / "trends"))
 import harness as h
+import perkey as pk
 import robust as r
 
 HERE = Path(__file__).resolve().parent
@@ -248,6 +249,20 @@ def perkey() -> list:
     ]
 
 
+def perkey_sessions() -> dict:
+    """Brightness of each key at each session vs. that key's typical value (percent)."""
+    panel = pk.build_panel("sc_rel")
+    return {
+        "feature": "sc_rel",
+        "dates": [str(x)[:10] for x in panel.dates],
+        "keys": [int(k) for k in panel.keys],
+        "values": [
+            [round(pct(v), 2) if np.isfinite(v) else None for v in row]
+            for row in panel.Y
+        ],
+    }
+
+
 def build() -> dict:
     fx = effects()
     return {
@@ -255,6 +270,7 @@ def build() -> dict:
         "sessions": sessions(fx),
         "sections": sections(),
         "perkey": perkey(),
+        "perkey_sessions": perkey_sessions(),
         "use": use(),
         "humidity": humidity(),
         "wander": wander(),

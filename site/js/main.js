@@ -3,9 +3,10 @@ import { pm, upm, signed, thousands } from "./format.js";
 import { mountStory } from "./scrolly.js";
 import { prepareDrawIn, onFirstView } from "./motion.js";
 import { d3 } from "./theme.js";
+import { mountToc } from "./toc.js";
 
-const DATA = ["findings", "sessions", "sections", "perkey", "use", "humidity", "wander"];
-const CHARTS = ["hero", "timeline"];
+const DATA = ["findings", "sessions", "sections", "perkey", "perkey_sessions", "use", "humidity", "wander"];
+const CHARTS = ["timeline"];
 const SCENES = ["changed", "open"];
 const DRAW_IN = new Set(["timeline"]);
 
@@ -83,12 +84,13 @@ function placeholders() {
     if (fig.querySelector(":scope > .chart")) continue;
     const el = document.createElement("div");
     el.className = "chart loading";
-    el.style.height = fig.dataset.chart === "hero" ? "160px" : "260px";
+    el.style.height = "260px";
     fig.prepend(el);
   }
 }
 
 async function main() {
+  mountToc();
   placeholders();
   const data = await load();
   fill(data);
