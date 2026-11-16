@@ -38,8 +38,8 @@ def test_counts_match_poster(data):
 def test_sections_and_keys(data):
     sec = data["sections"]
     assert {x["section"] for x in sec} == {"bass", "tenor", "low_treble", "treble"}
-    assert len(sec) == 4 * 3
-    assert [x["wound"] for x in sec if x["section"] == "bass"] == [True] * 3
+    assert len(sec) == 4 * 3 * 2
+    assert all(x["wound"] for x in sec if x["section"] == "bass")
     keys = data["perkey"]
     assert {x["feature"] for x in keys} == {"fixed_hl1", "sc_rel"}
 
@@ -83,3 +83,21 @@ def test_wander_notes(data):
 def test_drop_last_rise(data):
     # the rise to June barely depends on the one post-summer session
     assert round(data["findings"]["B1_drop_last"]["value"], 2) == 1.78
+
+
+def test_review_numbers(data):
+    f = data["findings"]
+    assert round(f["D1_drop_last"]["value"], 1) == 5.4
+    assert -0.3 < f["mic_resid_corr"] < 0.1
+    assert round(data["use"]["corr_no_last"], 3) >= 0.99
+    days = data["sessions"]["timeline"]["jamcorder_days"]
+    assert len(days) == data["sessions"]["counts"]["jamcorder_days"] == 132
+    assert days[0] == "2025-09-17" and days[-1] == "2026-10-01"
+    bass = [
+        s
+        for s in data["sections"]
+        if s["section"] == "bass"
+        and s["estimand"] == "B1"
+        and s["date_set"] == "drop_first"
+    ]
+    assert len(bass) == 1 and bass[0]["ci_lo"] > 0

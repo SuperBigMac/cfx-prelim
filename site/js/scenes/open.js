@@ -94,7 +94,7 @@ export function highlight(step, { animate }) {
     const p = api.pts;
     const a = p[p.length - 2];
     const b = p[p.length - 1];
-    box(o, api.x(a.d), api.y(Math.max(a.plays, b.plays)), api.x(b.d), api.y(Math.min(a.plays, b.plays)), "Summer: the counter barely moves", { above: false, anchor: "end" });
+    box(o, api.x(a.d), api.y(Math.max(a.plays, b.plays)), api.x(b.d), api.y(Math.min(a.plays, b.plays)), "Summer: estimated from the play log", { above: false, anchor: "end" });
   } else if (step === "plays") {
     // bring the bass and treble forward, fade the rest, and label each group where it sits
     const bright = api.feat.key === "sc_rel";
@@ -107,7 +107,7 @@ export function highlight(step, { animate }) {
       const ks = api.keys.filter((k) => k.section === sec);
       const cx = d3.median(ks, (k) => api.x(Math.max(500, k.plays)));
       const top = d3.min(ks, (k) => api.y(c(k.value)));
-      const text = sec === "bass" ? (bright ? "Bass: played little, brightened most" : "Bass") : bright ? "Treble: played little, barely changed" : "Treble";
+      const text = sec === "bass" ? (bright ? "Bass: played little, brightened" : "Bass") : bright ? "Treble: played little, barely changed" : "Treble";
       o.append("text").attr("class", "lab strong").attr("x", cx).attr("y", Math.max(12, top - 10)).attr("text-anchor", "middle").style("font-size", "13px").attr("stroke", "#fff").attr("stroke-width", 4).style("paint-order", "stroke").text(text);
     }
   } else if (step === "humidity") {

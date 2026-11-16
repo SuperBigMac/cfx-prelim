@@ -61,7 +61,8 @@ def test_sections_table(sections):
 
 
 def test_sections_series_sum_to_pooled(sections):
-    for f, g in sections[sections.estimand.isin(["D1", "B1"])].groupby("feature"):
+    full = sections[sections.date_set == "full"]
+    for f, g in full[full.estimand.isin(["D1", "B1"])].groupby("feature"):
         assert g.n_series.sum() == ka.pooled_series_count(f)
 
 
@@ -72,3 +73,17 @@ def test_perkey_table(perkey):
     assert ((perkey.ci_lo <= perkey.theta) & (perkey.theta <= perkey.ci_hi)).all()
     assert (perkey.n_dates >= 8).all()
     assert (perkey.plays > 0).all()
+
+
+def test_sections_without_first_session(sections):
+    df = sections[
+        (sections.date_set == "drop_first") & (sections.estimand == "B1")
+    ].set_index("section")
+    pct = lambda v: 100 * np.expm1(v / 100)
+    assert (
+        round(float(pct(df.loc["bass", "theta"])), 1) > 0
+        and float(pct(df.loc["bass", "ci_lo"])) > 0
+    )
+    assert float(pct(df.loc["treble", "ci_hi"])) < 0.5
+    assert set(sections.date_set) == {"full", "drop_first"}
+    assert (df.n_dates == 14).all()

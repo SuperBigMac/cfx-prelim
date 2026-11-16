@@ -8,7 +8,7 @@ export function render(el, data, fig) {
   sectionLegend(fig, el, { wound: true });
   const estimand = feat.key === "fixed_hl1" ? "D1" : "B1";
   const keys = data.perkey.filter((k) => k.feature === feat.key);
-  const secs = data.sections.filter((s) => s.feature === feat.key && s.estimand === estimand);
+  const secs = data.sections.filter((s) => s.feature === feat.key && s.estimand === estimand && s.date_set === "full");
 
   const narrow = el.clientWidth < 560;
   const plotH = narrow ? 220 : 280;

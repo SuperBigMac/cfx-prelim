@@ -13,7 +13,7 @@ export function render(el, data, fig) {
     ul.innerHTML = `
       <li><span class="sw" style="background:${C.steel}"></span>One session</li>
       <li><span class="sw" style="background:#fff;border:2px solid ${C.ink};box-sizing:border-box"></span>Same note, six strikes on June 8</li>
-      <li><span class="sw bar" style="background:none;border-top:2px dashed ${C.grey};height:0"></span>Average trend, all notes</li>`;
+      <li><span class="sw bar" style="background:none;border-top:2px dashed ${C.grey};height:0"></span>Average trend, all notes (main ring-time measure)</li>`;
     el.before(ul);
   }
   d3.select(el).selectAll("*").remove();
@@ -154,8 +154,8 @@ export function render(el, data, fig) {
       .attr("text-anchor", "end")
       .text(
         w < 420
-          ? `Sessions ${Math.round(sHi - sLo)} points apart; same day ${(sameHi - sameLo).toFixed(1)}`
-          : `Across sessions: ${Math.round(sHi - sLo)} points apart. Same day: ${(sameHi - sameLo).toFixed(1)}`,
+          ? `Range: sessions ${Math.round(sHi - sLo)} points, same day ${(sameHi - sameLo).toFixed(1)}`
+          : `Range across sessions: ${Math.round(sHi - sLo)} points. Same day: ${(sameHi - sameLo).toFixed(1)}`,
       );
   });
 

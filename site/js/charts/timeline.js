@@ -13,20 +13,23 @@ export function render(el, data) {
   const yJam = 34;
   const yDots = h - 34;
 
-  // play log span
-  const [j0, j1] = timeline.jamcorder.map(parseDay);
-  g.append("rect")
-    .attr("x", x(j0))
-    .attr("y", yJam - 5)
-    .attr("width", x(j1) - x(j0))
-    .attr("height", 10)
-    .attr("rx", 5)
-    .attr("fill", "#c9d8e8");
+  // play log: one tick per day with a record (the log has gaps)
+  const j0 = parseDay(timeline.jamcorder[0]);
+  g.append("g")
+    .selectAll("line")
+    .data(timeline.jamcorder_days.map(parseDay))
+    .join("line")
+    .attr("x1", x)
+    .attr("x2", x)
+    .attr("y1", yJam - 6)
+    .attr("y2", yJam + 6)
+    .attr("stroke", "#6f93b8")
+    .attr("stroke-width", 1.5);
   g.append("text")
     .attr("class", "lab ink")
     .attr("x", x(j0) + 6)
     .attr("y", yJam - 11)
-    .text("Play log: what people played, day by day");
+    .text(`Play log: ${timeline.jamcorder_days.length} days with records`);
 
   // delivery
   const dv = parseDay(timeline.delivered);

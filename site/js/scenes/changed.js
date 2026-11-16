@@ -328,7 +328,9 @@ export function update(step, { animate }) {
   go(S.kb).attr("opacity", 1).attr("transform", `translate(0,${S.hKeys + 8})`);
   go(S.wound).attr("opacity", 1);
 
-  const secs = new Map(S.data.sections.filter((s) => s.feature === feat && s.estimand === estimand).map((s) => [s.section, s]));
+  const secs = new Map(
+    S.data.sections.filter((s) => s.feature === feat && s.estimand === estimand && s.date_set === "full").map((s) => [s.section, s]),
+  );
   const [d0, d1] = DOMAIN[feat];
   const clamp = (v) => Math.max(d0, Math.min(d1, v));
   const enteringKeys = !prev || prev.mode !== "keys";
@@ -413,7 +415,7 @@ export function highlight(step, { animate }) {
   const xd = (d) => S.x(parseDay(d));
   const fit = (key) => S.fitPts(key);
   const secRow = (section, feature, estimand) =>
-    D.sections.find((s) => s.section === section && s.feature === feature && s.estimand === estimand);
+    D.sections.find((s) => s.section === section && s.feature === feature && s.estimand === estimand && s.date_set === "full");
   const secBox = (s, text, anchor = "start") => {
     const [x0, x1] = S.L.span(s.lo_midi, s.hi_midi);
     const [d0, d1] = S.y.domain();
@@ -460,7 +462,7 @@ export function highlight(step, { animate }) {
   } else if (step === "sections-ring") {
     const b = secRow("bass", "fixed_hl1", "D1");
     const tr = secRow("treble", "fixed_hl1", "D1");
-    secBox(b, `Bass: ±${b.pm.toFixed(0)}%`);
-    secBox(tr, `Treble: ±${tr.pm.toFixed(0)}%`, "end");
+    secBox(b, `Bass: ${signed(b.value)} (±${b.pm.toFixed(0)}%)`);
+    secBox(tr, `Treble: ${signed(tr.value)} (±${tr.pm.toFixed(0)}%)`, "end");
   }
 }

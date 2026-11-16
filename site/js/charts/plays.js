@@ -32,21 +32,26 @@ export function render(el, data, fig) {
 
   yLabel(g, `Change in ${feat.label.toLowerCase()} (%)`, h, 66);
   const [d0, d1] = feat.domain;
+  // off-scale keys sit at the edge with a dark ring (same marker as the keyboard chart)
+  const off = (k) => k.value < d0 || k.value > d1;
   const dots = g
     .append("g")
     .selectAll("path")
     .data(keys)
     .join("path")
     .attr("transform", (k) => `translate(${x(Math.max(500, k.plays))},${y(Math.max(d0, Math.min(d1, k.value)))})`)
-    .attr("d", (k) => {
-      if (k.value > d1) return d3.symbol(d3.symbolTriangle, 50)();
-      if (k.value < d0) return "M0,5L-5.5,-4L5.5,-4Z";
-      return d3.symbol(d3.symbolCircle, 56)();
-    })
+    .attr("d", d3.symbol(d3.symbolCircle, 56)())
     .attr("fill", (k) => SECTION[k.section].color)
     .attr("fill-opacity", 0.85)
-    .attr("stroke", C.surface)
-    .attr("stroke-width", 1.5);
+    .attr("stroke", (k) => (off(k) ? C.ink : C.surface))
+    .attr("stroke-width", (k) => (off(k) ? 2 : 1.5));
+  const legend = fig.querySelector(":scope > .legend");
+  if (legend && !legend.querySelector(".offscale")) {
+    legend.insertAdjacentHTML(
+      "beforeend",
+      `<li class="offscale"><span class="sw" style="background:#fff;border:2px solid ${C.ink};box-sizing:border-box"></span>Dark ring at the edge: off the scale (hover for its value)</li>`,
+    );
+  }
   hover(
     dots,
     (k) =>

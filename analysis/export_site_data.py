@@ -78,6 +78,8 @@ def findings(fx) -> dict:
         "B2": effect(fx, "pooled", "sc_rel", "B2"),
         "B1_drop_first": effect(fx, "pooled", "sc_rel", "B1", "drop_first"),
         "B1_drop_last": effect(fx, "pooled", "sc_rel", "B1", "drop_last"),
+        "D1_drop_last": effect(fx, "pooled", "fixed_hl1", "D1", "drop_last"),
+        "mic_resid_corr": mic_residual_corr(),
         "D1_tr1": effect(fx, "tr1", "fixed_hl1", "D1"),
         "D1_tr2": effect(fx, "tr2", "fixed_hl1", "D1"),
         # experiment 020 jackknife range of D1 (REPORT.md R5 table), 100 x log
@@ -91,6 +93,26 @@ def findings(fx) -> dict:
             "sc_rel": est(0.372, -0.735, 1.527) | {"label": "inconclusive"},
         },
     }
+
+
+def mic_residual_corr() -> float:
+    """Correlation between the two air mics' session-to-session wobbles in ring time.
+
+    Each mic's session response (same pipeline as the pooled one) minus its own straight-line
+    fit; near zero means the wobbles are unrelated, so averaging the mics cancels some of them.
+    """
+    import calendar_shapes as cs
+
+    rows = r.load_rows_all()
+    res = []
+    for tr in ("tr1", "tr2"):
+        sub_rows = [x for x in rows if x["track"] == tr]
+        dates = sorted({x["date"] for x in sub_rows})
+        a, _ = h.matrix(sub_rows, dates, "fixed_hl1", "fixed_ok1")
+        y = r.responses100(h.Panel(a, cs.Times.from_dates(dates), "fixed_hl1", "full"))
+        X = cs.Candidate("linear", "linear").design(cs.Times.from_dates(dates))
+        res.append(y - X @ np.linalg.lstsq(X, y, rcond=None)[0])
+    return round(float(np.corrcoef(res[0], res[1])[0, 1]), 3)
 
 
 def sessions(fx) -> dict:
@@ -136,6 +158,7 @@ def sessions(fx) -> dict:
             "delivered": DELIVERED.isoformat(),
             "excluded": EXCLUDED.isoformat(),
             "jamcorder": ["2025-09-17", "2026-10-01"],
+            "jamcorder_days": jamcorder_days(),
             "summer_gap": [JUN8.isoformat(), LAST.isoformat()],
         },
         "counts": counts(dates),
@@ -153,8 +176,13 @@ def counts(dates) -> dict:
         "notes": int(strikes),
         "mics": int(df.track.nunique()),
         "measurements": len(df),
-        "jamcorder_days": 133,  # daily .mid logs, docs/research_program.md
+        "jamcorder_days": len(jamcorder_days()),
     }
+
+
+def jamcorder_days() -> list:
+    """Days with a play-log file (listed from the raw Jamcorder folder on dysso-2)."""
+    return (KEYS / "jamcorder_days.txt").read_text().split()
 
 
 def use() -> dict:
@@ -168,6 +196,10 @@ def use() -> dict:
             for x, u in zip(axes.date, axes.U_primary)
         ],
         "corr": round(corr, 3),
+        # the one late session is where playing and time come apart
+        "corr_no_last": round(
+            float(np.corrcoef(axes.t_days[:-1], axes.U_primary[:-1])[0, 1]), 3
+        ),
     }
 
 
@@ -225,6 +257,7 @@ def sections() -> list:
             "wound": bool(x.wound),
             "feature": x.feature,
             "estimand": x.estimand,
+            "date_set": x.date_set,
             "n_series": int(x.n_series),
             **est(x.theta, x.ci_lo, x.ci_hi),
         }

@@ -98,29 +98,45 @@ def pooled_series_count(feature: str) -> int:
     return _responses(rows(), lambda r: True, feature)[2]
 
 
+FIRST_DATE = "2025-11-17"
+DATE_SETS = (
+    "full",
+    "drop_first",
+)  # drop_first: re-run without the first session, as experiment 020 does
+
+
 def section_effects() -> pd.DataFrame:
     out = []
     for si, (name, lo, hi, wound) in enumerate(SECTIONS):
         for fi, feature in enumerate(ESTIMANDS):
             pred = lambda r, lo=lo, hi=hi: lo <= int(r["midi"]) <= hi
-            y, dates, n_series = _responses(rows(), pred, feature)
-            for estimand in ESTIMANDS[feature]:
-                seed = np.random.SeedSequence([SEED_SECTIONS, si, fi])
-                e = estimate(y, dates, feature, estimand, seed)
-                out.append(
-                    {
-                        "section": name,
-                        "lo_midi": lo,
-                        "hi_midi": hi,
-                        "lo_note": note_name(lo),
-                        "hi_note": note_name(hi),
-                        "wound": wound,
-                        "feature": feature,
-                        "estimand": estimand,
-                        **e,
-                        "n_series": n_series,
-                    }
+            for ds in DATE_SETS:
+                rs = (
+                    rows()
+                    if ds == "full"
+                    else [r for r in rows() if r["date"] != FIRST_DATE]
                 )
+                y, dates, n_series = _responses(rs, pred, feature)
+                for estimand in ESTIMANDS[feature]:
+                    parts = [SEED_SECTIONS, si, fi] + ([] if ds == "full" else [1])
+                    e = estimate(
+                        y, dates, feature, estimand, np.random.SeedSequence(parts)
+                    )
+                    out.append(
+                        {
+                            "section": name,
+                            "lo_midi": lo,
+                            "hi_midi": hi,
+                            "lo_note": note_name(lo),
+                            "hi_note": note_name(hi),
+                            "wound": wound,
+                            "feature": feature,
+                            "estimand": estimand,
+                            "date_set": ds,
+                            **e,
+                            "n_series": n_series,
+                        }
+                    )
     return pd.DataFrame(out)
 
 

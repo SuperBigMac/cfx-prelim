@@ -36,9 +36,24 @@ function fillValue(token, data) {
   if (parts[0] === "sec") {
     const [, section, estimand, style] = parts;
     const feature = estimand === "D1" ? "fixed_hl1" : "sc_rel";
-    const row = data.sections.find((s) => s.section === section && s.estimand === estimand && s.feature === feature);
+    const row = data.sections.find(
+      (s) => s.section === section && s.estimand === estimand && s.feature === feature && s.date_set === "full",
+    );
     return fmt[style](row);
   }
+  if (parts[0] === "secdf" || parts[0] === "secn") {
+    const [, section, estimand, style] = parts;
+    const feature = estimand === "D1" ? "fixed_hl1" : "sc_rel";
+    const ds = parts[0] === "secdf" ? "drop_first" : "full";
+    const row = data.sections.find(
+      (s) => s.section === section && s.estimand === estimand && s.feature === feature && s.date_set === ds,
+    );
+    return parts[0] === "secn" ? String(row.n_series) : fmt[style](row);
+  }
+  if (parts[0] === "pmonly") return `±${f[parts[1]].pm.toFixed(1)}%`;
+  if (parts[0] === "first_plays") return thousands(Math.round(data.use.sessions[0].plays / 1000) * 1000);
+  if (parts[0] === "corr_no_last") return data.use.corr_no_last.toFixed(3);
+  if (parts[0] === "mic_corr") return `${f.mic_resid_corr < 0 ? "\u2212" : ""}${Math.abs(f.mic_resid_corr).toFixed(2)}`;
   if (parts[0] === "srange") {
     const v = data.sessions.sessions.map((s) => s[parts[1]]);
     return `${signed(Math.min(...v))} to ${signed(Math.max(...v))}`;
