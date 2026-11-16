@@ -87,6 +87,16 @@ export function percentAxis(g, y, w, { ticks = 5, zero = true } = {}) {
   }
 }
 
+// Vertical y-axis label: the quantity and unit only (the chart title carries the full sentence).
+export function yLabel(g, text, h, marginLeft) {
+  return g
+    .append("text")
+    .attr("class", "lab ink y-label")
+    .attr("transform", `translate(${-marginLeft + 13},${h / 2}) rotate(-90)`)
+    .attr("text-anchor", "middle")
+    .text(text);
+}
+
 // ---------------------------------------------------------------- tooltip
 const tip = () => document.querySelector(".tooltip");
 

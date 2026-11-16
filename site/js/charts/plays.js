@@ -1,5 +1,5 @@
 // Change for each key against how many times it was played, coloured by string section.
-import { d3, C, SECTION, NOTE, frame, percentAxis, hover } from "../theme.js";
+import { d3, C, SECTION, NOTE, frame, percentAxis, hover, yLabel } from "../theme.js";
 import { signed, thousands } from "../format.js";
 import { featureToggle, sectionLegend } from "./controls.js";
 
@@ -7,7 +7,7 @@ export function render(el, data, fig) {
   const feat = featureToggle(fig, el, () => render(el, data, fig));
   sectionLegend(fig, el);
   const keys = data.perkey.filter((k) => k.feature === feat.key);
-  const { g, w, h } = frame(el, { height: 330, margin: { top: 30, right: 14, bottom: 46, left: 50 } });
+  const { g, w, h } = frame(el, { height: 330, margin: { top: 12, right: 14, bottom: 46, left: 66 } });
   const x = d3.scaleLog().domain([500, 100000]).range([0, w]);
   const y = d3.scaleLinear().domain(feat.domain).range([h, 0]);
   percentAxis(g, y, w, { ticks: 6 });
@@ -30,11 +30,7 @@ export function render(el, data, fig) {
     .attr("text-anchor", "end")
     .text(`Notes played on this key, ${feat.window} (log scale)`);
 
-  g.append("text")
-    .attr("class", "lab ink")
-    .attr("x", -50)
-    .attr("y", -14)
-    .text(`Change in ${feat.label.toLowerCase()} per key, ${feat.window}, fitted (%)`);
+  yLabel(g, `Change in ${feat.label.toLowerCase()} (%)`, h, 66);
   const [d0, d1] = feat.domain;
   const dots = g
     .append("g")

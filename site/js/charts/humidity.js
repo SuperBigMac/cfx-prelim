@@ -1,12 +1,12 @@
 // Room humidity every 12 hours, with gaps, and the period not yet downloaded.
-import { d3, C, frame, timeAxis, showTip, hideTip, parseDay } from "../theme.js";
+import { d3, C, frame, timeAxis, showTip, hideTip, parseDay, yLabel } from "../theme.js";
 import { day } from "../format.js";
 
 export function render(el, data) {
   const start = new Date("2025-11-01T00:00");
   const end = new Date("2026-10-12T00:00");
   const pts = data.humidity.readings.map(([t, v]) => ({ t: new Date(t), v })).filter((p) => p.t >= start);
-  const { g, w, h } = frame(el, { height: 250, margin: { top: 30, right: 16, bottom: 46, left: 44 } });
+  const { g, w, h } = frame(el, { height: 250, margin: { top: 14, right: 16, bottom: 46, left: 62 } });
   const x = d3.scaleTime().domain([start, end]).range([0, w]);
   const y = d3.scaleLinear().domain([20, 70]).range([h, 0]);
   const last = parseDay(data.humidity.last_reading);
@@ -39,7 +39,7 @@ export function render(el, data) {
     )
     .call((a) => a.select(".domain").remove());
   timeAxis(g, x, h, w);
-  g.append("text").attr("class", "lab ink").attr("x", -44).attr("y", -14).text("Room relative humidity (%)");
+  yLabel(g, "Relative humidity (%)", h, 62);
 
   // break the line where readings are missing for more than two days
   const segs = [];

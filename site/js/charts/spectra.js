@@ -1,7 +1,7 @@
 // One note's partial spectrum, session by session. Bars are each partial's share of the note's
 // energy; the outline is each partial's middle value across the sessions; "Change" shows each
 // partial's difference from that middle value. Play steps through the sessions.
-import { d3, C, frame, hover, parseDay } from "../theme.js";
+import { d3, C, frame, hover, parseDay, yLabel } from "../theme.js";
 import { dur, reduced } from "../motion.js";
 
 const DULL = "#1f5f99";
@@ -112,7 +112,7 @@ function draw(el, data, fig, animate) {
   box.querySelector(".when").textContent = `${fmtDay(parseDay(cur.date))}, session ${state.i + 1} of ${M.sessions.length}`;
 
   const narrow = el.clientWidth < 560;
-  const { svg, g, w, h } = frame(el, { height: narrow ? 330 : 380, margin: { top: 24, right: 12, bottom: narrow ? 132 : 118, left: 50 } });
+  const { svg, g, w, h } = frame(el, { height: narrow ? 330 : 380, margin: { top: 14, right: 12, bottom: narrow ? 132 : 118, left: 68 } });
   const t = svg.transition().duration(animate ? dur(450) : 0).ease(d3.easeCubicInOut);
   const x = d3
     .scaleBand()
@@ -152,15 +152,7 @@ function draw(el, data, fig, animate) {
     .attr("y", h + 32)
     .attr("text-anchor", "end")
     .text("Partial number (1 = fundamental)");
-  g.append("text")
-    .attr("class", "lab")
-    .attr("x", 0)
-    .attr("y", -10)
-    .text(
-      change
-        ? `Change in each partial's share of ${M.note}'s energy vs. its middle value across sessions (dB)`
-        : `Share of ${M.note}'s energy in each partial (dB)`,
-    );
+  yLabel(g, change ? "Change vs. middle value (dB)" : `Share of ${M.note}'s energy (dB)`, h, 68);
   if (change) g.append("line").attr("class", "zero").attr("x2", w).attr("y1", y(0)).attr("y2", y(0));
 
   // bars for the current session

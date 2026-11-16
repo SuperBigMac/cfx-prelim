@@ -1,6 +1,7 @@
 // "What has changed": one chart that morphs as the reader scrolls.
 // Steps: decay-dots -> decay-fit -> bright -> bright-ends -> sections -> sections-ring.
 import { d3, C, SECTION, SECTIONS, NOTE, keyLayout, drawKeys, hover, showTip, hideTip, parseDay } from "../theme.js";
+const ML = 66;
 import { dur, reduced } from "../motion.js";
 import { pm, signed, day, thousands } from "../format.js";
 import { overlay, ring, bracket, box } from "../highlight.js";
@@ -41,7 +42,7 @@ export function title(step) {
 export function render(el, data, { width, height }) {
   d3.select(el).selectAll("*").remove();
   const narrow = width < 520;
-  const m = { top: 30, right: 12, bottom: 30, left: 48 };
+  const m = { top: 30, right: 12, bottom: 30, left: ML };
   const keysH = narrow ? 34 : 48;
   const w = width - m.left - m.right;
   const hTime = height - m.top - m.bottom;
@@ -140,8 +141,8 @@ export function render(el, data, { width, height }) {
     }
   }
   const keyG = g.append("g");
-  // y-axis title, top left: always names the measure, the comparison and the unit
-  const yNote = g.append("text").attr("class", "lab ink").attr("x", -m.left).attr("y", -14);
+  // vertical y-axis label: the quantity and unit (the pinned title carries the full sentence)
+  const yNote = g.append("text").attr("class", "lab ink y-label").attr("text-anchor", "middle");
 
   // brightness map: one row per session (top = first), one column per key
   const ps = data.perkey_sessions;
@@ -247,7 +248,7 @@ export function update(step, { animate }) {
     go(S.wound).attr("opacity", 0);
     go(S.kb).attr("opacity", 1).attr("transform", `translate(0,${S.hKeys + 8})`);
     S.mapG.style("pointer-events", null).attr("opacity", 1);
-    S.yNote.text("Session");
+    S.yNote.text("Session").attr("transform", `translate(${-ML + 13},${S.hKeys / 2}) rotate(-90)`);
     if (animate && !reduced()) {
       S.mapRows.interrupt().attr("opacity", 0).transition().delay((i) => 250 + i * 55).duration(350).attr("opacity", 1);
     } else {
@@ -262,7 +263,9 @@ export function update(step, { animate }) {
 
   if (st.mode === "time") {
     const what = st.metric === "decay" ? "Ring time" : "Brightness";
-    S.yNote.text(S.narrow ? `${what} vs. each note's middle value (%)` : `${what} vs. each note's middle value across the 15 sessions (%)`);
+    S.yNote
+      .text(S.narrow ? `${what} vs. middle (%)` : `${what} vs. its middle value (%)`)
+      .attr("transform", `translate(${-ML + 13},${S.hTime / 2}) rotate(-90)`);
     S.metric = st.metric;
     S.ends = st.ends;
     axisY(t, DOMAIN[st.metric], S.hTime, animate);
@@ -308,11 +311,9 @@ export function update(step, { animate }) {
   }
 
   // keys mode
-  S.yNote.text(
-    st.feature === "sc_rel"
-      ? `Change in brightness, Nov 17 to Jun 8${S.narrow ? "" : ", fitted"} (%)`
-      : `Change in ring time, Nov 17 to Sep 25${S.narrow ? "" : ", fitted"} (%)`,
-  );
+  S.yNote
+    .text(st.feature === "sc_rel" ? "Change in brightness (%)" : "Change in ring time (%)")
+    .attr("transform", `translate(${-ML + 13},${S.hKeys / 2}) rotate(-90)`);
   const feat = st.feature;
   const estimand = feat === "fixed_hl1" ? "D1" : "B1";
   axisY(t, DOMAIN[feat], S.hKeys, animate);
