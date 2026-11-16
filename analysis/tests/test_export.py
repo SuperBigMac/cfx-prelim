@@ -1,0 +1,103 @@
+"""Tests for export_site_data. Run from the cfx-disklavier root with its venv."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import export_site_data as ex
+
+
+@pytest.fixture(scope="module")
+def data():
+    return ex.build()
+
+
+def test_headline_values_match_poster(data):
+    f = data["findings"]
+    assert [round(f[k]["value"], 1) for k in ("D1", "B1", "B2")] == [4.7, 1.7, -0.2]
+    assert [round(f[k]["pm"], 1) for k in ("D1", "B1", "B2")] == [2.2, 0.9, 1.9]
+    assert [round(f[k]["pm"], 1) for k in ("D1_tr1", "D1_tr2")] == [8.5, 4.1]
+
+
+def test_sessions(data):
+    s = data["sessions"]["sessions"]
+    dates = [x["date"] for x in s]
+    assert len(dates) == 15 and dates[0] == "2025-11-17" and dates[-1] == "2026-09-25"
+    assert "2025-11-24" not in dates
+    assert data["sessions"]["counts"]["sessions"] == 15
+
+
+def test_counts_match_poster(data):
+    c = data["sessions"]["counts"]
+    assert round(c["notes"], -2) == 9100 and c["mics"] == 4
+    assert c["measurements"] >= 36000
+
+
+def test_sections_and_keys(data):
+    sec = data["sections"]
+    assert {x["section"] for x in sec} == {"bass", "tenor", "low_treble", "treble"}
+    assert len(sec) == 4 * 3 * 2
+    assert all(x["wound"] for x in sec if x["section"] == "bass")
+    keys = data["perkey"]
+    assert {x["feature"] for x in keys} == {"fixed_hl1", "sc_rel"}
+
+
+def test_use_and_humidity(data):
+    assert data["use"]["corr"] == pytest.approx(0.96, abs=0.005)
+    assert data["humidity"]["last_reading"] == "2026-06-08"
+    assert 0.40 <= data["humidity"]["missing_share"] <= 0.55
+
+
+def test_files_small(tmp_path, monkeypatch):
+    monkeypatch.setattr(ex, "OUT", tmp_path)
+    ex.main()
+    for p in tmp_path.glob("*.json"):
+        assert p.stat().st_size < 200 * 1024, p.name
+
+
+def test_perkey_sessions(data):
+    m = data["perkey_sessions"]
+    assert m["feature"] == "sc_rel"
+    assert len(m["dates"]) == 15 and m["dates"][0] == "2025-11-17"
+    assert 80 <= len(m["keys"]) <= 88
+    assert len(m["values"]) == len(m["keys"])
+    assert all(len(row) == 15 for row in m["values"])
+    flat = [v for row in m["values"] for v in row if v is not None]
+    assert len(flat) > 0.9 * 15 * len(m["keys"])
+
+
+def test_wander_notes(data):
+    w = data["wander_notes"]
+    assert [n["note"] for n in w["notes"]] == ["C#4", "F5", "A6"]
+    for n in w["notes"]:
+        assert len(n["sessions"]) == 15
+        assert len(n["same_day"]) == 6
+        assert n["same_day_date"] == "2026-06-08"
+        # the middle session is the reference, so the session values straddle 0
+        vals = sorted(s["value"] for s in n["sessions"])
+        assert abs(vals[7]) < 1e-6
+
+
+def test_drop_last_rise(data):
+    # the rise to June barely depends on the one post-summer session
+    assert round(data["findings"]["B1_drop_last"]["value"], 2) == 1.78
+
+
+def test_review_numbers(data):
+    f = data["findings"]
+    assert round(f["D1_drop_last"]["value"], 1) == 5.4
+    assert -0.3 < f["mic_resid_corr"] < 0.1
+    assert round(data["use"]["corr_no_last"], 3) >= 0.99
+    days = data["sessions"]["timeline"]["jamcorder_days"]
+    assert len(days) == data["sessions"]["counts"]["jamcorder_days"] == 132
+    assert days[0] == "2025-09-17" and days[-1] == "2026-10-01"
+    bass = [
+        s
+        for s in data["sections"]
+        if s["section"] == "bass"
+        and s["estimand"] == "B1"
+        and s["date_set"] == "drop_first"
+    ]
+    assert len(bass) == 1 and bass[0]["ci_lo"] > 0

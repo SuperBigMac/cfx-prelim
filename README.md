@@ -1,15 +1,49 @@
 # cfx-prelim
 
-A minimal starter site for GitHub Pages.
+Website for the preliminary findings of the Yamaha CFX "playing-in" study: does a new
+concert grand change as it is played in? Preliminary results, not peer reviewed.
 
-## Local preview
+## What's here
 
-Open `index.html` in a browser, or serve the repository directory with any
-static web server:
+- `index.html`, `site/`: the website. The text lives in `index.html`; every number in it is
+  filled in from `site/data/*.json`, and the charts are drawn in the browser with D3
+  (`site/js/charts/`, one file per chart).
+  - The two middle sections are scroll-driven stories: one chart stays pinned while short text
+    steps scroll past (`site/js/scrolly.js`), and each step changes the chart
+    (`site/js/scenes/changed.js` morphs one chart; `scenes/open.js` crossfades between four).
+    To add a step, add a `.step` with a new `data-step` name in `index.html` and handle that
+    name in the scene. All motion goes through `site/js/motion.js` and is skipped when the
+    reader's system asks for reduced motion.
+- `analysis/`: the Python that makes `site/data/`. It reuses the study pipeline from the
+  cfx-disklavier repo unchanged and fits nothing new.
+  - `keys_analysis.py`: change by string section (bass A0–E2, wound; tenor F2–C♯5;
+    low treble D5–G6; treble G♯6–C8) and by key, with how often each key was played.
+  - `export_site_data.py`: writes the JSON the site reads.
+- `poster/`: the November 6 print poster (PDF, its screen view at `poster/`, and the scripts
+  that made it). Kept as it was; a new print version can be made from the site later.
+- `tools/check_site.py`: loads the site at phone, tablet and laptop widths and fails on empty
+  numbers, browser errors, sideways scrolling or missing charts.
+
+## Updating the numbers
+
+Run from the cfx-disklavier root (branch `research/integration`) with its venv:
 
 ```sh
-python3 -m http.server
+.venv/bin/python /path/to/cfx-prelim/analysis/keys_analysis.py
+.venv/bin/python /path/to/cfx-prelim/analysis/export_site_data.py
+.venv/bin/python -m pytest /path/to/cfx-prelim/analysis/tests -q
 ```
 
-GitHub Pages can publish the repository root directly. The entry point is
-`index.html`; update the page content and `styles.css` to make it your own.
+## Preview and check
+
+```sh
+python3 -m http.server          # then open http://localhost:8000
+python tools/check_site.py      # needs Playwright: pip install playwright; playwright install chromium
+```
+
+The page loads its data with `fetch`, so open it through a web server, not as a file.
+
+## Publishing
+
+`.github/workflows/pages.yml` deploys the repository root to GitHub Pages on every push to
+`main`. Work on a feature branch and merge to `main` to publish.

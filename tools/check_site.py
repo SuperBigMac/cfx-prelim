@@ -1,0 +1,132 @@
+#!/usr/bin/env python
+"""Load the site in headless Chromium at several widths and check it.
+
+Usage: python tools/check_site.py [screenshot_dir]
+Needs Playwright with Chromium. Serves the repo root on a free local port.
+
+Fails (exit 1) if any number in the text is left empty, the browser logs an error, the page
+scrolls sideways, a chart has no SVG, or the poster view is missing.
+"""
+
+import functools
+import http.server
+import sys
+import threading
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+WIDTHS = (390, 1024, 1440)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def serve():
+    handler = functools.partial(Quiet, directory=str(ROOT))
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def check(page, width, shots) -> list[str]:
+    problems = []
+    errors = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(page.base, wait_until="networkidle")
+    page.wait_for_selector("html[data-ready=true]", timeout=15000)
+    page.evaluate("document.fonts.ready")
+    if shots:
+        page.wait_for_timeout(2500)  # let the opening glissando finish
+        page.screenshot(path=str(Path(shots) / f"top_{width}.png"))
+    empty = page.eval_on_selector_all(
+        "[data-fill]",
+        "els => els.filter(e => !e.textContent.trim()).map(e => e.dataset.fill)",
+    )
+    if empty:
+        problems.append(f"empty numbers: {empty}")
+    no_svg = page.eval_on_selector_all(
+        "figure[data-chart]",
+        "fs => fs.filter(f => !f.querySelector('.chart svg')).map(f => f.dataset.chart)",
+    )
+    if no_svg:
+        problems.append(f"charts without svg: {no_svg}")
+    sw, cw = page.evaluate(
+        "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
+    )
+    if sw > cw:
+        problems.append(f"page scrolls sideways: {sw} > {cw}")
+    missing = page.eval_on_selector_all(
+        ".story",
+        "ss => ss.filter(s => !s.querySelector('.chart-area svg')).map(s => s.dataset.story)",
+    )
+    if missing:
+        problems.append(f"stories without a chart: {missing}")
+    steps = page.eval_on_selector_all(
+        ".story .step",
+        "els => els.map(e => [e.closest('.story').dataset.story, e.dataset.step])",
+    )
+    for story, step in steps:
+        page.eval_on_selector(
+            f'.story[data-story="{story}"] .step[data-step="{step}"]',
+            "e => e.scrollIntoView({block: 'center'})",
+        )
+        page.wait_for_timeout(1400)
+        got = page.eval_on_selector(
+            f'.story[data-story="{story}"]', "s => s.dataset.step"
+        )
+        if got != step:
+            problems.append(f"story {story}: scrolled to {step}, chart shows {got}")
+        if shots:
+            page.screenshot(path=str(Path(shots) / f"story_{width}_{story}_{step}.png"))
+    # a phone's address bar resizing the window mid-story must not hide the first chart's dots
+    page.eval_on_selector(
+        '.story[data-story="changed"] .step[data-step="decay-dots"]',
+        "e => e.scrollIntoView({block: 'center'})",
+    )
+    page.wait_for_timeout(1500)
+    page.set_viewport_size({"width": width, "height": 760})
+    page.wait_for_timeout(1500)
+    visible = page.eval_on_selector_all(
+        '.story[data-story="changed"] .chart-area svg circle',
+        "cs => cs.filter(c => +c.getAttribute('r') > 0 && +(c.getAttribute('opacity') ?? 1) > 0.5).length",
+    )
+    if visible < 15:
+        problems.append(f"after resize only {visible} of 15 session dots are visible")
+    if errors:
+        problems.append(f"browser errors: {errors}")
+
+    return [f"{width}px: {p}" for p in problems]
+
+
+def main() -> int:
+    shots = sys.argv[1] if len(sys.argv) > 1 else None
+    httpd = serve()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}/"
+    problems = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for width in WIDTHS:
+            page = browser.new_page()
+            page.base = base
+            problems += check(page, width, shots)
+            page.close()
+        page = browser.new_page()
+        r = page.goto(base + "poster/", wait_until="load")
+        if not r or r.status != 200:
+            problems.append("poster view missing at poster/")
+        browser.close()
+    httpd.shutdown()
+    for line in problems:
+        print("FAIL", line)
+    print("ok" if not problems else f"{len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

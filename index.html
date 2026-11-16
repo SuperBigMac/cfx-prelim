@@ -1,23 +1,183 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="A starter GitHub Pages site.">
-    <title>Welcome</title>
-    <link rel="stylesheet" href="styles.css">
-  </head>
-  <body>
-    <main class="site-shell">
-      <p class="eyebrow">GitHub Pages starter</p>
-      <h1>Build something worth sharing.</h1>
-      <p class="intro">
-        This is a lightweight starting point for your next project. Replace this
-        message with your own content and publish it with GitHub Pages.
-      </p>
-      <a class="button" href="https://docs.github.com/en/pages" rel="noreferrer">
-        Learn about GitHub Pages
-      </a>
-    </main>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playing in a new CFX</title>
+<meta name="description" content="Preliminary findings from a study of how a new Yamaha CFX concert grand changes as it is played in.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="site/css/site.css">
+<script type="module" src="site/js/main.js"></script>
+</head>
+<body>
+<header class="hero" id="top">
+  <div class="page">
+    <h1>Does a new concert grand change as it is played in?</h1>
+    <p class="lede">A study of the 9-foot Yamaha CFX in Campbell Recital Hall, Stanford. We record the same notes every few weeks to find out whether the piano's sound changes as it is played in, and how.</p>
+    <p class="context">Preliminary results, not peer reviewed.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <div class="toc-inner">
+    <ul>
+      <li><a href="#measured">What we measured</a></li>
+      <li><a href="#changed">What has changed</a></li>
+      <li><a href="#open">What we can't rule out</a></li>
+      <li><a href="#list">Also on our list</a></li>
+      <li><a href="#next">Next steps</a></li>
+    </ul>
+  </div>
+  <div class="toc-progress" aria-hidden="true"><span></span></div>
+</nav>
+
+<main class="page">
+
+<section class="block" id="measured" aria-labelledby="measured-h">
+  <h2 id="measured-h">What we measured</h2>
+  <p>The piano plays the same files for the same microphones at every session, so recordings from different dates can be compared directly.</p>
+  <dl class="setup">
+    <dt>The piano</dt>
+    <dd>A 9-foot Yamaha CFX Disklavier, delivered on September 16, 2025, and tuned before each session.</dd>
+    <dt>What it plays</dt>
+    <dd>All 88 keys at soft, medium and loud, with the pedal up and then down: about 67 minutes that run on their own. Then someone holds eleven long bass notes by hand.</dd>
+    <dt>What listens</dt>
+    <dd>Two air microphones above the strings and two contact pickups under the soundboard.</dd>
+  </dl>
+  <aside class="note"><p>Thousands of notes, but the dates are our real sample size. Tuning, microphone placement and the room all change from one session to the next, so each date counts once.</p></aside>
+  <p>Across <span data-fill="count:sessions"></span> session dates from November 2025 to September 2026, that comes to about <span data-fill="count:notes"></span> notes, including some repeats and extra takes on a few days. Every result below uses the two air microphones; the two contact pickups aren't used yet. A separate logger recorded what people played on the piano on <span data-fill="count:jamcorder_days"></span> days.</p>
+  <p>Recording started on November 17, two months after delivery. By then the key counter already showed about <span data-fill="first_plays"></span> notes played, so the earliest weeks of playing-in weren't recorded.</p>
+  <figure class="fig" data-chart="timeline" aria-label="Timeline from September 2025 to October 2026 with the piano's delivery, the 15 session dates, one excluded session on November 24, and a three-and-a-half-month summer gap with no sessions.">
+    <figcaption>The 15 sessions. November 24 is left out because of a recording setup problem. No sessions were recorded between June 8 and September 25.</figcaption>
+  </figure>
+</section>
+
+<section class="block story-block" id="changed" aria-labelledby="changed-h">
+  <h2 id="changed-h">What has changed so far</h2>
+  <div class="story" data-story="changed">
+    <div class="story-graphic" aria-hidden="false">
+      <p class="graphic-title"></p>
+      <div class="chart-area"></div>
+    </div>
+    <div class="story-steps">
+      <div class="step" data-step="decay-dots">
+        <p>Each dot is one session. Here a note means one key at one loudness, heard by one microphone. We sort that note's values from the 15 sessions from lowest to highest and take the middle one as its reference: that's 0 on the chart. A session's dot is how far its notes sat from their own references, averaged over hundreds of notes from the two air microphones.</p>
+        <p>Sessions range from <mark><span data-fill="srange:decay"></span></mark>, lowest at the start.</p>
+        <p class="def"><b>Ring time</b> is how long a note's fundamental, its lowest tone, takes to fade to half its amplitude (6 dB quieter), read off a decay curve fitted to it. It counts only where that fit is good; in the bass, where the fundamental is weak, fewer measurements pass (<span data-fill="secn:bass:D1"></span> of <span data-fill="secn:bass:B1"></span> note series).</p>
+      </div>
+      <div class="step" data-step="decay-fit">
+        <h3 class="finding"><span class="num">1</span>Notes ring slightly longer</h3>
+        <p>Ring time is <mark>up <span data-fill="D1:upm"></span> from November 17 to September 25</mark>, measured between the two ends of the fitted line. A straight line fits as well as anything fancier, and leaving out any one session keeps the estimate between <span data-fill="jk:range"></span>. A straight line has no bend for one late session to set, so here it runs across the summer; without September 25 the rise is <span data-fill="D1_drop_last:pm"></span>.</p>
+        <p>Both air microphones point upward, <span data-fill="D1_tr1:pm"></span> and <span data-fill="D1_tr2:pm"></span>, but neither is clear alone. Combined, the interval is narrower than either, because the two microphones' session-to-session wobbles are unrelated (correlation <span data-fill="mic_corr"></span>) and partly cancel.</p>
+        <p class="def"><b>CI</b> means confidence interval: how far an estimate could plausibly be off. The ± is half the width of a 95% interval.</p>
+      </div>
+      <div class="step" data-step="bright">
+        <h3 class="finding"><span class="num">2</span>Brightness rose by June, but much of that rests on the first session</h3>
+        <p>Brightness <mark>rose <span data-fill="B1:upm"></span> from November 17 to June 8</mark>, measured along the fitted curve.</p>
+        <p class="def"><b>Brightness</b> is the centre of a note's energy across its overtones, counted in partials (1 = the fundamental, 2 = the first overtone, and so on), and compared between sessions in percent. Higher is brighter.</p>
+      </div>
+      <div class="step" data-step="bright-ends">
+        <p><mark>Two sessions</mark> carry a lot of weight. Fitting a curve to the other 14 sessions without the first one, the rise from November 17 to June 8 becomes <span data-fill="B1_drop_first:pm"></span>, too uncertain to call. From June 8 to September 25, the full curve changes by <span data-fill="B2:pm"></span>.</p>
+        <p>That's why the curve stops at June 8: one session after the summer can't show whether brightness levelled off or fell back. Leaving September 25 out entirely barely changes the rise to June: it becomes <span data-fill="B1_drop_last:pm"></span>. Only new sessions can show what happens next.</p>
+      </div>
+      <div class="step" data-step="bright-map">
+        <p>Where on the keyboard did it change? Each row is one session and each column one key, coloured by how much brighter (gold) or duller (blue) that key was than its own middle value across the 15 sessions. The colours stop deepening at ±6%.</p>
+        <p>In the bass and tenor <mark>the early sessions run blue</mark> and <mark>the spring sessions gold</mark>. The low treble and treble stay close to neutral. Single cells are noisy; look for the broad patches.</p>
+        <p class="def">This shows where on the keyboard brightness changed. Which overtones changed would need another pass over the raw recordings.</p>
+      </div>
+      <div class="step" data-step="sections">
+        <h3 class="finding"><span class="num">3</span>Brightness rose in the bass, but not in the treble</h3>
+        <p>Split by the piano's four string sections, brightness from November 17 to June 8 (fitted) rose <mark><span data-fill="sec:bass:B1:upm"></span> in the bass</mark> and <span data-fill="sec:tenor:B1:upm"></span> in the tenor, only <span data-fill="sec:low_treble:B1:upm"></span> in the low treble, and <mark>didn't clearly change in the treble</mark>: <span data-fill="sec:treble:B1:pm"></span>.</p>
+        <p>Without the first session, the bass still rises, <span data-fill="secdf:bass:B1:pm"></span>, and the treble still doesn't, <span data-fill="secdf:treble:B1:pm"></span>. The tenor's rise is no longer clear: <span data-fill="secdf:tenor:B1:pm"></span>.</p>
+        <p class="def">Each dot is one key's change from November 17 to June 8, read off that key's fitted curve; each bar is a section's estimate, with its 95% interval shaded. 0 means no change. The bass strings are wound with copper wire; whether that matters isn't tested. In the treble, brightness rests on only a few overtones. The study's planned test, on five bands of the keyboard rather than these four sections, rejected "the same trend everywhere" (p = <span data-fill="register_p"></span>); it doesn't say which part changed most.</p>
+      </div>
+      <div class="step" data-step="sections-ring">
+        <p>Ring time can't be split this way yet: <mark>the shaded intervals are wide</mark>. The bass is <span data-fill="sec:bass:D1:pm"></span> and the treble <span data-fill="sec:treble:D1:pm"></span>, far wider than the whole piano's <span data-fill="pmonly:D1"></span>, because each section has fewer notes, so their session-to-session wobbles average out less.</p>
+        <p>Single keys are noisier still. Read the dots as a texture, not as a verdict on any one note. A dot with a dark ring at the top or bottom edge is off the scale; hover over it to see its value.</p>
+      </div>
+    </div>
+  </div>
+  <div class="after-story">
+    <h3>What one note's spectrum looks like over time</h3>
+    <p>Brightness is a single number, but it comes from a whole spectrum. Here are four notes, one from each string section. Each bar is one partial (the fundamental, then each overtone) as a share of the note's total energy. The black outline is that partial's middle value across the 14 sessions with audio: sort its 14 values and take the middle. Press Play to step through the sessions, or switch to Change to see which partials gained energy (gold) or lost it (blue) compared with that middle value.</p>
+    <p class="def">Automatic take, medium velocity, first strike with the pedal up, both air microphones averaged, from the strike to the key release. The dashed line marks the note's brightness: the centre of its energy, counted in partials. June 8 is missing here because its raw audio isn't on the server we used for these spectra; its measurements elsewhere on this page were made earlier, on the machine that held the recordings. A dashed outline marks a partial that wasn't measured that session, because one of the two microphones didn't pick it up clearly above the room's background noise. That mostly happens to A1's fundamental: the lowest piano notes radiate their fundamental weakly, and how weakly it arrives also depends on where each microphone sits.</p>
+    <figure class="fig" data-chart="spectra" aria-label="Partial spectra of four notes, A1, A3, A5 and A6, at each recording session, with each note's brightness over time.">
+      <figcaption>A1 has dozens of partials above the noise; the high notes have only a few, so their brightness rests on fewer numbers. Single notes don't follow the average trend: three of these four end in September duller than they started.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="block story-block" id="open" aria-labelledby="open-h">
+  <h2 id="open-h">What we can't rule out yet</h2>
+  <p class="intro">We can describe what changed. Several things could explain it, and with 15 dates we can't yet tell them apart.</p>
+  <div class="story" data-story="open">
+    <div class="story-graphic">
+      <p class="graphic-title"></p>
+      <div class="chart-area"></div>
+    </div>
+    <div class="story-steps">
+      <div class="step" data-step="use">
+        <h3>Playing and time move together</h3>
+        <p>Estimated plays from the piano's key counter rise almost in step with the calendar (correlation <span data-fill="corr"></span>), so this data can't separate "played more" from "older".</p>
+        <p>The summer is the one stretch where they come apart: the counter barely moves while ring time keeps rising. But the counter's summer value is estimated from the play log, which disagrees with the counter and may have missed the summer, so <mark>over the summer</mark> nobody knows how much the piano was played. One uncertain stretch can't settle it; without September 25 the correlation is <span data-fill="corr_no_last"></span>.</p>
+      </div>
+      <div class="step" data-step="plays">
+        <h3>Keys played more didn't clearly change more</h3>
+        <p>Some keys were played over a hundred times as often as others. But <mark>the bass and the treble were both played least</mark>, yet the bass brightened and the treble didn't.</p>
+        <p>Within the bass, the more-played keys did brighten more, but they are also the higher bass notes, so pitch and playing are tangled. The formal test, which accounts for where each key sits, is inconclusive: for brightness, <span data-fill="dose:sc_rel"></span> per 10,000 plays; for ring time, <span data-fill="dose:fixed_hl1"></span>. Those intervals still allow an effect as large as the average trend, so the data can't rule one in or out.</p>
+        <p class="def">We don't show how loudly each key was played. Only the play log records loudness, and it failed our checks against the piano's own key counter.</p>
+      </div>
+      <div class="step" data-step="humidity">
+        <h3>Our humidity record is incomplete</h3>
+        <p>About <span data-fill="humidity:missing"></span> of the days between the first and last session have no reading so far. <mark>Readings after June 8 haven't been downloaded yet</mark>, including the last session, September 25, and some may not have been kept.</p>
+        <p>We detect no humidity effect, but the test couldn't rule out one as large as the trend.</p>
+      </div>
+      <div class="step" data-step="wander">
+        <h3>Single notes vary a lot between sessions</h3>
+        <p>Three notes, each compared with its own middle value across the 15 sessions. From one session to the next, a single note's ring time moves by tens of percent. But <mark>the same note struck six times on one day</mark> lands in a tight cluster.</p>
+        <p>So the measurement repeats well within a day; something about each session moves single notes far more than the average trend (dashed). A fresh tuning changing how a note's strings interact, or microphones placed slightly differently each session, could explain it; neither is tested.</p>
+        <p class="def">Ring time here is measured over the first 3 seconds after the peak, so the long June 8 repeat strikes can be compared with the regular ones; the dashed trend is the main ring-time measure. Medium loudness, both air microphones averaged. "Range" is highest minus lowest; with 14 sessions against 6 strikes, the session range would be a little wider even if nothing changed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="list" aria-labelledby="list-h">
+  <h2 id="list-h">Also on our list</h2>
+  <div class="table-wrap">
+  <table class="list">
+    <thead><tr><th scope="col">Factor</th><th scope="col">Why it could matter</th><th scope="col">Where it stands</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Tuning</th><td>Each session follows a fresh tuning, so drift between tunings is invisible</td><td>Measured tuning doesn't explain the September 25 value; unisons unmeasured</td></tr>
+      <tr><th scope="row">Hammers and action</th><td>Felt may compact or reshape with use</td><td>Untested</td></tr>
+      <tr><th scope="row">Disklavier playback</th><td>Drifting strike strength would change tone by itself</td><td>Not measured; the play log omits playback</td></tr>
+      <tr><th scope="row">Recording setup</th><td>Microphones are reset each session; the contact pickups (not used in these results) got noisier from December 2025</td><td>November 24 excluded; possible channel swap, unconfirmed</td></tr>
+      <tr><th scope="row">Audibility</th><td>A few percent may or may not be something people hear</td><td>No listening test yet</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="block" id="next" aria-labelledby="next-h">
+  <h2 id="next-h">Next steps</h2>
+  <ul class="steps">
+    <li>Keep recording through a second winter and spring.</li>
+    <li>Download the humidity readings after June 8, then save them at every session.</li>
+    <li>Record before tuning, and retune and re-record once.</li>
+    <li>Schedule a heavy-play block to pull use apart from time.</li>
+  </ul>
+  <p>We're also working toward a long-term device that would collect this data on its own.</p>
+</section>
+
+</main>
+
+<footer class="page foot">
+  <p>Preliminary results, not peer reviewed. No causal or perceptual claim is made. Percentages are converted from log-scale estimates. Each ± is half the width of a 95% confidence interval, with session dates as the unit of evidence; the intervals are not perfectly symmetric.</p>
+  <p><a href="poster/">Printable poster</a> (November 6 version, 24 × 36 in).</p>
+</footer>
+
+<div class="tooltip" role="status" aria-live="polite" hidden></div>
+</body>
 </html>
