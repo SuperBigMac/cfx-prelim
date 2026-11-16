@@ -72,9 +72,11 @@ def check(page, width, shots) -> list[str]:
         "els => els.map(e => [e.closest('.story').dataset.story, e.dataset.step])",
     )
     for story, step in steps:
+        # put the step's top just above the reading line (72% down the window)
         page.eval_on_selector(
             f'.story[data-story="{story}"] .step[data-step="{step}"]',
-            "e => e.scrollIntoView({block: 'center'})",
+            "e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY"
+            " - innerHeight * 0.66)",
         )
         page.wait_for_timeout(1400)
         got = page.eval_on_selector(

@@ -48,4 +48,8 @@ export function render(el, data) {
     .attr("stroke", C.surface)
     .attr("stroke-width", 2);
   hover(dots, (d) => `<b>${day(d.date)}</b><br>About ${thousands(Math.round(d.plays / 1000) * 1000)} notes played so far`);
+  const api = { g, x, y, w, h, pts };
+  el._api = api;
+  el.dispatchEvent(new CustomEvent("redrawn"));
+  return api;
 }

@@ -16,6 +16,7 @@ export function mountStory(story, scene, data) {
     for (const s of steps) s.classList.toggle("active", s.dataset.step === step);
     if (title) title.textContent = scene.title(step);
     scene.update(step, { animate });
+    scene.highlight?.(step, { animate });
   };
 
   scene.render(area, data, size());
@@ -23,15 +24,16 @@ export function mountStory(story, scene, data) {
   onFirstView(area, () => {
     seen = true;
     scene.intro?.(current);
+    scene.highlight?.(current, { animate: true });
   });
 
-  // The reading line sits a little below the middle of the screen.
+  // The reading line sits below the pinned chart, about three quarters down the screen.
   const io = new IntersectionObserver(
     (entries) => {
       const hit = entries.filter((e) => e.isIntersecting).map((e) => e.target.dataset.step);
       if (hit.length && hit[hit.length - 1] !== current) show(hit[hit.length - 1], seen);
     },
-    { rootMargin: "-62% 0px -37% 0px" },
+    { rootMargin: "-72% 0px -27% 0px" },
   );
   steps.forEach((s) => io.observe(s));
 
@@ -46,6 +48,7 @@ export function mountStory(story, scene, data) {
     timer = setTimeout(() => {
       scene.render(area, data, size());
       scene.update(current, { animate: false });
+      scene.highlight?.(current, { animate: false });
     }, 120);
   }).observe(area);
 }

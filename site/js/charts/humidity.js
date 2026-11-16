@@ -100,4 +100,8 @@ export function render(el, data) {
       rule.attr("opacity", 0);
       hideTip();
     });
+  const api = { g, x, y, w, h, last, pts };
+  el._api = api;
+  el.dispatchEvent(new CustomEvent("redrawn"));
+  return api;
 }

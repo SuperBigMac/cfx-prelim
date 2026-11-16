@@ -284,3 +284,36 @@ table.list tbody th { font-weight: 600; white-space: nowrap; }
   .player { flex-wrap: wrap; }
   .player .when { width: 100%; }
 }
+
+/* ------------------------------------------------- experiment: chart on top, text beneath */
+.story { display: block; }
+.story-graphic {
+  position: sticky;
+  top: calc(var(--bar) + 4px);
+  height: min(58vh, 560px);
+  min-height: 300px;
+  z-index: 2;
+  background: var(--surface);
+  padding-top: 10px;
+  border-bottom: 1px solid var(--rule);
+  box-shadow: 0 10px 14px -14px rgba(23, 33, 43, 0.35);
+}
+.story-steps { max-width: var(--measure); }
+.step { position: relative; z-index: 1; padding: 10vh 0; opacity: 0.4; }
+.step:first-child { padding-top: 4vh; }
+.step:last-child { padding-bottom: 32vh; }
+.step.active { opacity: 1; }
+mark {
+  color: inherit;
+  background: linear-gradient(transparent 58%, rgba(255, 224, 138, 0.45) 58%);
+  padding: 0 1px;
+  transition: background-color 300ms ease;
+}
+.step.active mark { background: linear-gradient(transparent 12%, rgba(255, 224, 138, 0.85) 12%); }
+@media (min-width: 1100px) {
+  .story { margin-right: 0; }
+}
+@media (max-width: 760px) {
+  .story-graphic { height: 52vh; }
+  .step { padding: 8vh 0; }
+}
