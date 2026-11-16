@@ -1,41 +1,41 @@
 # cfx-prelim
 
-Preliminary findings poster for the Yamaha CFX "playing-in" study, published as a
-GitHub Pages site. Preliminary results, not peer reviewed.
+Website for the preliminary findings of the Yamaha CFX "playing-in" study: does a new
+concert grand change as it is played in? Preliminary results, not peer reviewed.
 
-- `index.html`: the site page, the poster scaled to fit the browser window, with a PDF link.
-- `poster/CFX_poster_24x36.pdf`: the print file (24 x 36 in, vector).
-- `poster/cfx_poster.html`: the poster at print size; the PDF and the site page are made from it.
-- `poster/build_poster.py`: makes `cfx_poster.html` from the study's committed result tables.
-- `poster/render_poster.py`: makes the PDF with headless Chromium.
-- `poster/make_site.py`: makes `index.html` (Python standard library only).
+## What's here
 
-## Editing
+- `index.html`, `site/`: the website. The text lives in `index.html`; every number in it is
+  filled in from `site/data/*.json`, and the charts are drawn in the browser with D3
+  (`site/js/charts/`, one file per chart).
+- `analysis/`: the Python that makes `site/data/`. It reuses the study pipeline from the
+  cfx-disklavier repo unchanged and fits nothing new.
+  - `keys_analysis.py`: change by string section (bass A0–E2, wound; tenor F2–C♯5;
+    low treble D5–G6; treble G♯6–C8) and by key, with how often each key was played.
+  - `export_site_data.py`: writes the JSON the site reads.
+- `poster/`: the November 6 print poster (PDF, its screen view at `poster/`, and the scripts
+  that made it). Kept as it was; a new print version can be made from the site later.
+- `tools/check_site.py`: loads the site at phone, tablet and laptop widths and fails on empty
+  numbers, browser errors, sideways scrolling or missing charts.
 
-Wording and layout live in `poster/build_poster.py`. After a change, run the three steps:
+## Updating the numbers
 
-```sh
-# 1. Data and poster HTML: needs the cfx-disklavier checkout and its venv.
-#    Run from the cfx-disklavier root (it reads that repo's result tables).
-.venv/bin/python /path/to/cfx-prelim/poster/build_poster.py
-
-# 2. PDF: needs Playwright and Chromium (pip install playwright; playwright install chromium).
-python poster/render_poster.py     # prints spare space; negative means it no longer fits one page
-
-# 3. Site page
-python poster/make_site.py
-```
-
-Small text fixes can also be made directly in `poster/cfx_poster.html`, followed by steps 2
-and 3, but they are lost the next time step 1 runs.
-
-## Preview
+Run from the cfx-disklavier root (branch `research/integration`) with its venv:
 
 ```sh
-python3 -m http.server
+.venv/bin/python /path/to/cfx-prelim/analysis/keys_analysis.py
+.venv/bin/python /path/to/cfx-prelim/analysis/export_site_data.py
+.venv/bin/python -m pytest /path/to/cfx-prelim/analysis/tests -q
 ```
 
-then open http://localhost:8000.
+## Preview and check
+
+```sh
+python3 -m http.server          # then open http://localhost:8000
+python tools/check_site.py      # needs Playwright: pip install playwright; playwright install chromium
+```
+
+The page loads its data with `fetch`, so open it through a web server, not as a file.
 
 ## Publishing
 

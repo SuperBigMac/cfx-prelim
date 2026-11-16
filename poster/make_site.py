@@ -1,7 +1,9 @@
 #!/usr/bin/env python
-"""Make the site page (index.html at the repo root) from the print poster.
+"""Make the screen view of the print poster (poster/index.html).
 
 Usage: python poster/make_site.py  (stdlib only; run after build_poster.py)
+
+The website itself is index.html at the repo root; this page is the Nov 6 poster.
 
 The poster is laid out at its print size (2304 x 3456 px). On screen this page scales
 it down to fit the window width, never up, and adds a link to the PDF in a strip above it.
@@ -11,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "cfx_poster.html"
-OUT = HERE.parent / "index.html"
+OUT = HERE / "index.html"
 WIDTH = 2304
 
 HEAD = """<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,7 +31,7 @@ HEAD = """<meta name="viewport" content="width=device-width, initial-scale=1">
 </style>
 """
 
-BODY = """<a class="pdf-link" href="poster/CFX_poster_24x36.pdf">Download PDF</a>
+BODY = """<a class="pdf-link" href="CFX_poster_24x36.pdf">Download PDF</a>
 <script>
 (function () {
   var link = document.querySelector('.pdf-link');

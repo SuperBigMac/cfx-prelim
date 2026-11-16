@@ -1,0 +1,102 @@
+// Loads the exported data, fills every number in the text from it, and draws the charts.
+import { pm, upm, signed, thousands } from "./format.js";
+
+const DATA = ["findings", "sessions", "sections", "perkey", "use", "humidity", "wander"];
+const CHARTS = ["hero", "timeline", "decay", "brightness", "keyboard", "use", "plays", "humidity", "wander"];
+
+async function load() {
+  const entries = await Promise.all(
+    DATA.map(async (name) => {
+      const r = await fetch(`site/data/${name}.json`);
+      if (!r.ok) throw new Error(`site/data/${name}.json: ${r.status}`);
+      return [name, await r.json()];
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+function fillValue(token, data) {
+  const f = data.findings;
+  const parts = token.split(":");
+  const fmt = { pm, upm };
+  if (parts[0] === "count") {
+    const c = data.sessions.counts;
+    const v = c[parts[1]];
+    if (parts[1] === "notes") return thousands(Math.round(v / 100) * 100);
+    if (parts[1] === "measurements") return thousands(Math.floor(v / 1000) * 1000);
+    return thousands(v);
+  }
+  if (parts[0] === "jk") return `${signed(f.D1_jackknife[0])} and ${signed(f.D1_jackknife[1])}`;
+  if (parts[0] === "sec") {
+    const [, section, estimand, style] = parts;
+    const feature = estimand === "D1" ? "fixed_hl1" : "sc_rel";
+    const row = data.sections.find((s) => s.section === section && s.estimand === estimand && s.feature === feature);
+    return fmt[style](row);
+  }
+  if (parts[0] === "register_p") return String(f.register_test_p);
+  if (parts[0] === "corr") return data.use.corr.toFixed(2);
+  if (parts[0] === "humidity") return `${Math.round(data.humidity.missing_share * 100)}%`;
+  if (parts[0] === "dose") return pm(f.dose_response[parts[1]]);
+  if (f[parts[0]] && fmt[parts[1]]) return fmt[parts[1]](f[parts[0]]);
+  throw new Error(`unknown fill token ${token}`);
+}
+
+function fill(data) {
+  for (const el of document.querySelectorAll("[data-fill]")) {
+    el.textContent = fillValue(el.dataset.fill, data);
+  }
+}
+
+function mountCharts(data, modules) {
+  for (const fig of document.querySelectorAll("figure[data-chart]")) {
+    const name = fig.dataset.chart;
+    const mod = modules[name];
+    let el = fig.querySelector(":scope > .chart");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "chart";
+      fig.prepend(el);
+    }
+    el.classList.remove("loading");
+    el.style.height = "";
+    const draw = () => mod.render(el, data, fig);
+    draw();
+    let last = el.clientWidth;
+    let timer;
+    new ResizeObserver(() => {
+      if (el.clientWidth === last) return;
+      last = el.clientWidth;
+      clearTimeout(timer);
+      timer = setTimeout(draw, 120);
+    }).observe(el);
+  }
+}
+
+function placeholders() {
+  for (const fig of document.querySelectorAll("figure[data-chart]")) {
+    if (fig.querySelector(":scope > .chart")) continue;
+    const el = document.createElement("div");
+    el.className = "chart loading";
+    el.style.height = fig.dataset.chart === "hero" ? "160px" : "260px";
+    fig.prepend(el);
+  }
+}
+
+async function main() {
+  placeholders();
+  const data = await load();
+  fill(data);
+  const modules = Object.fromEntries(
+    await Promise.all(CHARTS.map(async (n) => [n, await import(`./charts/${n}.js`)])),
+  );
+  mountCharts(data, modules);
+  document.documentElement.dataset.ready = "true";
+}
+
+main().catch((err) => {
+  console.error(err);
+  for (const el of document.querySelectorAll(".chart.loading")) {
+    el.classList.remove("loading");
+    el.textContent = "This chart couldn't load. Reload the page to try again.";
+  }
+});
