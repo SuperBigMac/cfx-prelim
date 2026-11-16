@@ -84,6 +84,20 @@ def check(page, width, shots) -> list[str]:
             problems.append(f"story {story}: scrolled to {step}, chart shows {got}")
         if shots:
             page.screenshot(path=str(Path(shots) / f"story_{width}_{story}_{step}.png"))
+    # a phone's address bar resizing the window mid-story must not hide the first chart's dots
+    page.eval_on_selector(
+        '.story[data-story="changed"] .step[data-step="decay-dots"]',
+        "e => e.scrollIntoView({block: 'center'})",
+    )
+    page.wait_for_timeout(1500)
+    page.set_viewport_size({"width": width, "height": 760})
+    page.wait_for_timeout(1500)
+    visible = page.eval_on_selector_all(
+        '.story[data-story="changed"] .chart-area svg circle',
+        "cs => cs.filter(c => +c.getAttribute('r') > 0 && +(c.getAttribute('opacity') ?? 1) > 0.5).length",
+    )
+    if visible < 15:
+        problems.append(f"after resize only {visible} of 15 session dots are visible")
     if errors:
         problems.append(f"browser errors: {errors}")
 

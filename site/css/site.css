@@ -265,3 +265,22 @@ table.list tbody th { font-weight: 600; white-space: nowrap; }
   .setup dd { margin-bottom: 0.6em; }
   h3.finding { font-size: 1.4rem; }
 }
+
+/* ------------------------------------------------- spectrum explorer */
+.after-story { max-width: none; padding-top: 8px; }
+.after-story > h3, .after-story > p { max-width: var(--measure); }
+.spec-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+.spec-controls .toggle { margin: 0; }
+.spec-controls .sub { font-weight: 400; opacity: 0.75; }
+.player { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
+.player .play {
+  font: 600 var(--small) / 1 var(--sans);
+  background: var(--steel); color: #fff; border: 0; border-radius: 6px;
+  padding: 9px 16px; cursor: pointer; min-width: 4.6em;
+}
+.player input[type="range"] { flex: 1; min-width: 80px; accent-color: var(--steel); }
+.player .when { font-size: var(--small); color: var(--muted); white-space: nowrap; }
+@media (max-width: 560px) {
+  .player { flex-wrap: wrap; }
+  .player .when { width: 100%; }
+}

@@ -15,13 +15,13 @@ const STATES = {
 };
 const DOMAIN = { decay: [-4, 4], bright: [-2, 2], sc_rel: [-6, 16], fixed_hl1: [-50, 70] };
 const TITLES = {
-  "decay-dots": "Ring time at each session, vs. each note's typical value",
-  "decay-fit": "Ring time at each session, with the fitted trend",
-  bright: "Brightness at each session, with the fitted trend",
-  "bright-ends": "Brightness: the first session and the one after summer",
-  "bright-map": "Brightness of each key at each session, vs. that key's typical value",
-  sections: "Brightness change by key and string section, November to June",
-  "sections-ring": "Ring time change by key and string section, November to September",
+  "decay-dots": "Ring time at each session, vs. each note's median over all 15 sessions",
+  "decay-fit": "Ring time at each session, vs. each note's median over all 15 sessions, with the fitted trend",
+  bright: "Brightness at each session, vs. each note's median over all 15 sessions, with the fitted trend",
+  "bright-ends": "Brightness vs. each note's median over all 15 sessions: the first session and the one after summer",
+  "bright-map": "Brightness of each key at each session, vs. that key's median over all 15 sessions",
+  sections: "Brightness change per key and string section, Nov 17 to Jun 8 (fitted)",
+  "sections-ring": "Ring time change per key and string section, Nov 17 to Sep 25 (fitted)",
 };
 const DULL = "#1f5f99";
 const BRIGHT = "#a0720a";
@@ -139,6 +139,7 @@ export function render(el, data, { width, height }) {
     }
   }
   const keyG = g.append("g");
+  const yNote = g.append("text").attr("class", "lab").attr("x", w).attr("y", -14).attr("text-anchor", "end");
 
   // brightness map: one row per session (top = first), one column per key
   const ps = data.perkey_sessions;
@@ -168,7 +169,7 @@ export function render(el, data, { width, height }) {
     .attr("height", Math.max(1, rowH - 1.5))
     .attr("fill", (c) => color(c.v))
     .on("pointerenter pointermove", (e, c) =>
-      showTip(e, `<b>${NOTE(c.k)}</b>, ${shortDate(ps.dates[c.di])}<br>Brightness ${signed(c.v)} vs. its typical value`),
+      showTip(e, `<b>${NOTE(c.k)}</b>, ${shortDate(ps.dates[c.di])}<br>Brightness ${signed(c.v)} vs. this key's median over all 15 sessions`),
     )
     .on("pointerleave", hideTip);
   mapG
@@ -199,11 +200,11 @@ export function render(el, data, { width, height }) {
   leg.append("text").attr("class", "lab").attr("x", -6).attr("y", 8).attr("text-anchor", "end").text("Duller");
   leg.append("text").attr("class", "lab").attr("x", lw + 6).attr("y", 8).text("Brighter");
 
-  S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, kb, keyG, wound, mapG, mapRows, narrow, step: null, intro: reduced() };
+  S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, kb, keyG, wound, mapG, mapRows, yNote, narrow, step: null, intro: S?.intro || reduced() };
   hover(dots, (d) => {
     const metric = S.metric || "decay";
     const label = metric === "decay" ? "Ring time" : "Brightness";
-    return `<b>${day(d.date)}</b><br>${label}: ${signed(d[metric])} vs. typical${ENDS[d.date] && S.ends ? `<br>${ENDS[d.date]}` : ""}`;
+    return `<b>${day(d.date)}</b><br>${label}: ${signed(d[metric])} vs. each note's median over all 15 sessions${ENDS[d.date] && S.ends ? `<br>${ENDS[d.date]}` : ""}`;
   });
 }
 
@@ -244,6 +245,7 @@ export function update(step, { animate }) {
     go(S.wound).attr("opacity", 0);
     go(S.kb).attr("opacity", 1).attr("transform", `translate(0,${S.hKeys + 8})`);
     S.mapG.style("pointer-events", null).attr("opacity", 1);
+    S.yNote.text("");
     if (animate && !reduced()) {
       S.mapRows.interrupt().attr("opacity", 0).transition().delay((i) => 250 + i * 55).duration(350).attr("opacity", 1);
     } else {
@@ -257,6 +259,7 @@ export function update(step, { animate }) {
   go(S.zero).attr("opacity", 1);
 
   if (st.mode === "time") {
+    S.yNote.text(S.narrow ? "0 = each note's median" : "0 = each note's median over all 15 sessions");
     S.metric = st.metric;
     S.ends = st.ends;
     axisY(t, DOMAIN[st.metric], S.hTime, animate);
@@ -302,6 +305,7 @@ export function update(step, { animate }) {
   }
 
   // keys mode
+  S.yNote.text("0 = no change");
   const feat = st.feature;
   const estimand = feat === "fixed_hl1" ? "D1" : "B1";
   axisY(t, DOMAIN[feat], S.hKeys, animate);
@@ -334,7 +338,7 @@ export function update(step, { animate }) {
     .attr("y2", (s) => S.y(secs.get(s.key).value));
   hover(S.bands, (s) => {
     const e = secs.get(s.key);
-    return `<b>${s.name}</b> ${NOTE(s.lo)}–${NOTE(s.hi)}${s.wound ? ", wound strings" : ""}<br>${feat === "sc_rel" ? "Brightness, Nov to Jun" : "Ring time, Nov to Sep"}: ${pm(e)}`;
+    return `<b>${s.name}</b> ${NOTE(s.lo)}–${NOTE(s.hi)}${s.wound ? ", wound strings" : ""}<br>${feat === "sc_rel" ? "Brightness change, Nov 17 to Jun 8 (fitted)" : "Ring time change, Nov 17 to Sep 25 (fitted)"}: ${pm(e)}`;
   });
 
   const keys = S.data.perkey.filter((k) => k.feature === feat);
@@ -363,7 +367,7 @@ export function update(step, { animate }) {
   hover(
     kd,
     (k) =>
-      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>${feat === "sc_rel" ? "Brightness" : "Ring time"}: ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}${k.value < d0 || k.value > d1 ? "<br>(off the scale)" : ""}<br>Played ${thousands(k.plays)} times`,
+      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>${feat === "sc_rel" ? "Brightness change, Nov 17 to Jun 8" : "Ring time change, Nov 17 to Sep 25"}: ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}${k.value < d0 || k.value > d1 ? "<br>(off the scale)" : ""}<br>Played ${thousands(k.plays)} times`,
   );
 }
 

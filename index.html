@@ -62,18 +62,18 @@
     </div>
     <div class="story-steps">
       <div class="step" data-step="decay-dots">
-        <p>Each dot is one session: hundreds of notes from the two air microphones, each compared with its own typical value, then averaged.</p>
+        <p>Each dot is one session. Every note is compared with its own median over all 15 sessions, so 0 is an ordinary session for that note. The dot is the average of those differences over hundreds of notes from the two air microphones.</p>
         <p class="def"><b>Ring time</b> is how long a note's fundamental, its lowest tone, takes to fade to half strength.</p>
       </div>
       <div class="step" data-step="decay-fit">
         <h3 class="finding"><span class="num">1</span>Notes ring slightly longer</h3>
-        <p>Ring time is up <span data-fill="D1:upm"></span> from November to September. A straight line fits as well as anything fancier, and leaving out any one session keeps the estimate between <span data-fill="jk:range"></span>.</p>
+        <p>Ring time is up <span data-fill="D1:upm"></span> from November 17 to September 25, measured between the two ends of the fitted line. A straight line fits as well as anything fancier, and leaving out any one session keeps the estimate between <span data-fill="jk:range"></span>.</p>
         <p>Both air microphones show a rise, <span data-fill="D1_tr1:pm"></span> and <span data-fill="D1_tr2:pm"></span>, but the result is only clear when they're combined.</p>
         <p class="def"><b>CI</b> means confidence interval: how far an estimate could plausibly be off. The ± is half the width of a 95% interval.</p>
       </div>
       <div class="step" data-step="bright">
         <h3 class="finding"><span class="num">2</span>Brightness rose, then it's unclear</h3>
-        <p>Brightness rose <span data-fill="B1:upm"></span> from November to June.</p>
+        <p>Brightness rose <span data-fill="B1:upm"></span> from November 17 to June 8, measured along the fitted curve.</p>
         <p class="def"><b>Brightness</b> is where a note's energy sits among its overtones, relative to its pitch. Higher is brighter.</p>
       </div>
       <div class="step" data-step="bright-ends">
@@ -81,20 +81,28 @@
         <p>Leveling off and falling back both still fit; only new sessions can tell them apart.</p>
       </div>
       <div class="step" data-step="bright-map">
-        <p>Where on the keyboard did it change? Each row is one session and each column one key, coloured by how much brighter (gold) or duller (blue) that key was than its own typical value. The colours stop deepening at ±6%.</p>
+        <p>Where on the keyboard did it change? Each row is one session and each column one key, coloured by how much brighter (gold) or duller (blue) that key was than its own median over all 15 sessions. The colours stop deepening at ±6%.</p>
         <p>In the bass and tenor the early sessions run blue and the spring sessions gold. The low treble and treble stay close to neutral. Single cells are noisy; look for the broad patches.</p>
         <p class="def">This shows where on the keyboard brightness changed. Which overtones changed would need another pass over the raw recordings.</p>
       </div>
       <div class="step" data-step="sections">
         <h3 class="finding"><span class="num">3</span>Brightness rose most in the wound bass</h3>
-        <p>Split by the piano's four string sections, brightness rose <span data-fill="sec:bass:B1:upm"></span> in the bass, where the strings are wound, and <span data-fill="sec:tenor:B1:upm"></span> in the tenor. It rose only <span data-fill="sec:low_treble:B1:upm"></span> in the low treble and didn't clearly change in the treble, <span data-fill="sec:treble:B1:pm"></span>.</p>
-        <p class="def">Each dot is one key; each bar is a section's estimate with its 95% interval shaded. The study's planned test used five bands of the keyboard rather than these four sections, and it rejected "the same trend everywhere" (p = <span data-fill="register_p"></span>).</p>
+        <p>Split by the piano's four string sections, brightness from November 17 to June 8 (fitted) rose <span data-fill="sec:bass:B1:upm"></span> in the bass, where the strings are wound, and <span data-fill="sec:tenor:B1:upm"></span> in the tenor. It rose only <span data-fill="sec:low_treble:B1:upm"></span> in the low treble and didn't clearly change in the treble, <span data-fill="sec:treble:B1:pm"></span>.</p>
+        <p class="def">Each dot is one key's change from November 17 to June 8, read off that key's fitted curve; each bar is a section's estimate, with its 95% interval shaded. 0 means no change. The study's planned test used five bands of the keyboard rather than these four sections, and it rejected "the same trend everywhere" (p = <span data-fill="register_p"></span>).</p>
       </div>
       <div class="step" data-step="sections-ring">
         <p>Ring time can't be split this way yet: within each section it is too uncertain to call, so the shaded intervals are wide.</p>
         <p>Single keys are noisier still. Read the dots as a texture, not as a verdict on any one note.</p>
       </div>
     </div>
+  </div>
+  <div class="after-story">
+    <h3>What one note's spectrum looks like over time</h3>
+    <p>Brightness is a single number, but it comes from a whole spectrum. Here are four notes, one from each string section. Each bar is one partial (the fundamental, then each overtone) as a share of the note's total energy, and the black outline is that partial's median over all the sessions. Press Play to step through the sessions, or switch to Change to see which partials gained energy (gold) or lost it (blue) relative to their median.</p>
+    <p class="def">Automatic take, medium velocity, first strike with the pedal up, both air microphones averaged, from the strike to the key release. The dashed line marks the note's brightness: the centre of its energy, counted in partials. June 8 is missing because its raw audio isn't on our servers.</p>
+    <figure class="fig" data-chart="spectra" aria-label="Partial spectra of four notes, A1, A3, A5 and A6, at each recording session, with each note's brightness over time.">
+      <figcaption>A1 has dozens of partials above the noise; the high notes have only a few, so their brightness barely moves.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -125,7 +133,7 @@
       </div>
       <div class="step" data-step="wander">
         <h3>Single notes vary a lot between sessions</h3>
-        <p>The same note replayed on the same day comes out within a few percent. Across sessions, a single note's ring time typically spreads 16 to 24%, far more than the average trend.</p>
+        <p>The same note replayed on the same day comes out within a few percent. Across sessions, a single note's ring time spreads 16 to 24% (median standard deviation), far more than the average trend.</p>
         <p>A fresh tuning changing how a note's strings interact is one idea; it's untested.</p>
       </div>
     </div>

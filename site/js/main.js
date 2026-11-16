@@ -5,8 +5,8 @@ import { prepareDrawIn, onFirstView } from "./motion.js";
 import { d3 } from "./theme.js";
 import { mountToc } from "./toc.js";
 
-const DATA = ["findings", "sessions", "sections", "perkey", "perkey_sessions", "use", "humidity", "wander"];
-const CHARTS = ["timeline"];
+const DATA = ["findings", "sessions", "sections", "perkey", "perkey_sessions", "use", "humidity", "wander", "spectra"];
+const CHARTS = ["timeline", "spectra"];
 const SCENES = ["changed", "open"];
 const DRAW_IN = new Set(["timeline"]);
 

@@ -45,7 +45,7 @@ export function sessionChart(el, data, { key, label, domain, marks = {} }) {
     .attr("stroke-width", 2);
   hover(
     dots,
-    (d) => `<b>${day(d.date)}</b><br>${label}: ${signed(d[key])} vs. typical${marks[d.date] ? `<br>${marks[d.date]}` : ""}`,
+    (d) => `<b>${day(d.date)}</b><br>${label}: ${signed(d[key])} vs. each note's median over all 15 sessions${marks[d.date] ? `<br>${marks[d.date]}` : ""}`,
   );
 
   for (const [date, text] of Object.entries(marks)) {

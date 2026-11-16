@@ -9,10 +9,10 @@ import * as wander from "../charts/wander.js";
 
 const LAYERS = { use, plays, humidity, wander };
 const TITLES = {
-  use: "Estimated notes played so far, at each session",
-  plays: "Change for each key vs. how often it was played",
-  humidity: "Room humidity, every 12 hours",
-  wander: "Typical spread in one note's ring time, same notes",
+  use: "Notes played since delivery, at each session (estimated from the key counter)",
+  plays: "Change per key (fitted; 0 = no change) vs. notes played on that key over the same period",
+  humidity: "Room relative humidity, every 12 hours",
+  wander: "Spread of one note's ring time (median standard deviation): same day vs. across sessions",
 };
 
 let S = null;

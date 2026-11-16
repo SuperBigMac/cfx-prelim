@@ -2,8 +2,8 @@
 import { SECTIONS } from "../theme.js";
 
 export const FEATURES = [
-  { key: "sc_rel", label: "Brightness", window: "November to June", domain: [-6, 16] },
-  { key: "fixed_hl1", label: "Ring time", window: "November to September", domain: [-50, 70] },
+  { key: "sc_rel", label: "Brightness", window: "Nov 17 to Jun 8", domain: [-6, 16] },
+  { key: "fixed_hl1", label: "Ring time", window: "Nov 17 to Sep 25", domain: [-50, 70] },
 ];
 
 // Returns the selected feature key; calls redraw() when it changes.

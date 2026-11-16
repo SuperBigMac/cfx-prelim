@@ -28,7 +28,7 @@ export function render(el, data, fig) {
     .attr("x", w)
     .attr("y", h + 38)
     .attr("text-anchor", "end")
-    .text(`Times played, ${feat.window} (log scale)`);
+    .text(`Notes played on this key, ${feat.window} (log scale)`);
 
   const [d0, d1] = feat.domain;
   const dots = g
@@ -49,6 +49,6 @@ export function render(el, data, fig) {
   hover(
     dots,
     (k) =>
-      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>Played ${thousands(k.plays)} times<br>${feat.label}: ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}`,
+      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>Played ${thousands(k.plays)} times<br>${feat.label} change, ${feat.window} (fitted): ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}`,
   );
 }

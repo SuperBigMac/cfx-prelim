@@ -39,6 +39,6 @@ export function render(el, data, fig) {
       .attr("y", (b) => b.y + 14)
       .style("font-weight", 600)
       .text((b) => `${Math.round(b.v)}%`);
-    hover(sel, (b) => `<b>${r.label}</b><br>${b.kind}: typical spread ${b.v.toFixed(1)}%<br>${r.n_series} note series`);
+    hover(sel, (b) => `<b>${r.label}</b><br>${b.kind}: median spread ${b.v.toFixed(1)}%<br>${r.n_series} note series`);
   });
 }
