@@ -1,0 +1,57 @@
+"""Tests for export_site_data. Run from the cfx-disklavier root with its venv."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import export_site_data as ex
+
+
+@pytest.fixture(scope="module")
+def data():
+    return ex.build()
+
+
+def test_headline_values_match_poster(data):
+    f = data["findings"]
+    assert [round(f[k]["value"], 1) for k in ("D1", "B1", "B2")] == [4.7, 1.7, -0.2]
+    assert [round(f[k]["pm"], 1) for k in ("D1", "B1", "B2")] == [2.2, 0.9, 1.9]
+    assert [round(f[k]["pm"], 1) for k in ("D1_tr1", "D1_tr2")] == [8.5, 4.1]
+
+
+def test_sessions(data):
+    s = data["sessions"]["sessions"]
+    dates = [x["date"] for x in s]
+    assert len(dates) == 15 and dates[0] == "2025-11-17" and dates[-1] == "2026-09-25"
+    assert "2025-11-24" not in dates
+    assert data["sessions"]["counts"]["sessions"] == 15
+
+
+def test_counts_match_poster(data):
+    c = data["sessions"]["counts"]
+    assert round(c["notes"], -2) == 9100 and c["mics"] == 4
+    assert c["measurements"] >= 36000
+
+
+def test_sections_and_keys(data):
+    sec = data["sections"]
+    assert {x["section"] for x in sec} == {"bass", "tenor", "low_treble", "treble"}
+    assert len(sec) == 4 * 3
+    assert [x["wound"] for x in sec if x["section"] == "bass"] == [True] * 3
+    keys = data["perkey"]
+    assert {x["feature"] for x in keys} == {"fixed_hl1", "sc_rel"}
+
+
+def test_use_and_humidity(data):
+    assert data["use"]["corr"] == pytest.approx(0.96, abs=0.005)
+    assert data["humidity"]["last_reading"] == "2026-06-08"
+    assert 0.40 <= data["humidity"]["missing_share"] <= 0.55
+
+
+def test_files_small(tmp_path, monkeypatch):
+    monkeypatch.setattr(ex, "OUT", tmp_path)
+    ex.main()
+    for p in tmp_path.glob("*.json"):
+        assert p.stat().st_size < 200 * 1024, p.name

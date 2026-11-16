@@ -1,0 +1,273 @@
+#!/usr/bin/env python
+"""Export every number and series the website shows as small JSON files in site/data/.
+
+Run from the cfx-disklavier root (research/integration) with its venv, after
+keys_analysis.py:
+    .venv/bin/python /path/to/cfx-prelim/analysis/export_site_data.py
+
+Reads the study's committed result tables and fits nothing new. It stops if the plotted
+fits don't reproduce the reported effects. Percent values use the exact conversion
+100 * (exp(x / 100) - 1); "pm" is half the width of the 95% interval in percent.
+"""
+
+import gzip
+import json
+import os
+import subprocess
+import sys
+from datetime import date, timedelta
+from io import StringIO
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+REPO = Path(os.environ.get("CFX_REPO", Path.cwd())).resolve()
+sys.path.insert(0, str(REPO / "analysis" / "trends"))
+import harness as h
+import robust as r
+
+HERE = Path(__file__).resolve().parent
+KEYS = HERE / "out"
+OUT = HERE.parent / "site" / "data"
+EXP = REPO / "research" / "experiments"
+WEATHER = "origin/main:research/2026-10-23/weekly_findings/out/weather_augmented.csv"
+FIRST, JUN8, LAST = date(2025, 11, 17), date(2026, 6, 8), date(2026, 9, 25)
+DELIVERED, EXCLUDED = date(2025, 9, 16), date(2025, 11, 24)
+
+
+def pct(x) -> float:
+    return float(100.0 * np.expm1(float(x) / 100.0))
+
+
+def est(theta, lo, hi) -> dict:
+    v, a, b = pct(theta), pct(lo), pct(hi)
+    return {
+        "value": round(v, 3),
+        "ci_lo": round(a, 3),
+        "ci_hi": round(b, 3),
+        "pm": round((b - a) / 2, 3),
+    }
+
+
+def d(s) -> date:
+    return date.fromisoformat(str(s)[:10])
+
+
+def effects() -> pd.DataFrame:
+    return pd.read_csv(EXP / "020-robustness-subsets-g4" / "effects_020.csv")
+
+
+def effect(fx, subset, feature, estimand, date_set="full"):
+    row = fx[
+        (fx.subset == subset)
+        & (fx.feature == feature)
+        & (fx.estimand == estimand)
+        & (fx.date_set == date_set)
+    ]
+    assert len(row) == 1, (subset, feature, estimand, date_set)
+    row = row.iloc[0]
+    return est(row.theta, row.ci_lo, row.ci_hi)
+
+
+def findings(fx) -> dict:
+    return {
+        "D1": effect(fx, "pooled", "fixed_hl1", "D1"),
+        "B1": effect(fx, "pooled", "sc_rel", "B1"),
+        "B2": effect(fx, "pooled", "sc_rel", "B2"),
+        "B1_drop_first": effect(fx, "pooled", "sc_rel", "B1", "drop_first"),
+        "D1_tr1": effect(fx, "tr1", "fixed_hl1", "D1"),
+        "D1_tr2": effect(fx, "tr2", "fixed_hl1", "D1"),
+        # experiment 020 jackknife range of D1 (REPORT.md R5 table), 100 x log
+        "D1_jackknife": [round(pct(4.10), 3), round(pct(5.23), 3)],
+        # experiment 010: test of "same brightness trend in every register",
+        # on the study's five register bands (not the four string sections)
+        "register_test_p": 0.001,
+        # experiment 007, register-adjusted per-key dose-response; 100 x log per 10^4 notes
+        "dose_response": {
+            "fixed_hl1": est(-0.122, -5.14, 5.24) | {"label": "inconclusive"},
+            "sc_rel": est(0.372, -0.735, 1.527) | {"label": "inconclusive"},
+        },
+    }
+
+
+def sessions(fx) -> dict:
+    panels = h.build_panels()
+    dp, bp = panels[("fixed_hl1", "full")], panels[("sc_rel", "full")]
+    dates = [d(x) for x in dp.dates]
+    assert len(dates) == 15 and dates[0] == FIRST and dates[-1] == LAST
+    assert EXCLUDED not in dates
+    days = np.array([(x - FIRST).days for x in dates], float)
+    dy, by = r.responses100(dp), r.responses100(bp)
+    lin, quad = np.polyfit(days, dy, 1), np.polyfit(days, by, 2)
+    j = float((JUN8 - FIRST).days)
+    D1, B1, B2 = (
+        fx[(fx.subset == "pooled") & (fx.estimand == e) & (fx.date_set == "full")]
+        .iloc[0]
+        .theta
+        for e in ("D1", "B1", "B2")
+    )
+    assert abs(lin[0] * days[-1] - D1) < 0.01
+    assert abs(np.polyval(quad, j) - np.polyval(quad, 0) - B1) < 0.01
+    assert abs(np.polyval(quad, days[-1]) - np.polyval(quad, j) - B2) < 0.01
+    grid = np.arange(0, days[-1] + 1, 7.0)
+    if grid[-1] != days[-1]:
+        grid = np.r_[grid, days[-1]]
+
+    def iso(n):
+        return (FIRST + timedelta(days=int(n))).isoformat()
+
+    return {
+        "sessions": [
+            {
+                "date": x.isoformat(),
+                "decay": round(pct(a), 3),
+                "bright": round(pct(b), 3),
+            }
+            for x, a, b in zip(dates, dy, by)
+        ],
+        "fits": {
+            "decay": [[iso(g), round(pct(np.polyval(lin, g)), 3)] for g in grid],
+            "bright": [[iso(g), round(pct(np.polyval(quad, g)), 3)] for g in grid],
+        },
+        "timeline": {
+            "delivered": DELIVERED.isoformat(),
+            "excluded": EXCLUDED.isoformat(),
+            "jamcorder": ["2025-09-17", "2026-10-01"],
+            "summer_gap": [JUN8.isoformat(), LAST.isoformat()],
+        },
+        "counts": counts(dates),
+    }
+
+
+def counts(dates) -> dict:
+    keep = {x.isoformat() for x in dates}
+    with gzip.open(h.STRIKES, "rt") as f:
+        df = pd.read_csv(f, usecols=["date", "take", "idx", "track"])
+    df = df[df.date.isin(keep)]
+    strikes = len(df.drop_duplicates(["date", "take", "idx"]))
+    return {
+        "sessions": len(dates),
+        "notes": int(strikes),
+        "mics": int(df.track.nunique()),
+        "measurements": len(df),
+        "jamcorder_days": 133,  # daily .mid logs, docs/research_program.md
+    }
+
+
+def use() -> dict:
+    axes = pd.read_csv(EXP / "003-use-axis-audit-primary-u" / "session_axes.csv")
+    axes = axes[axes.accepted]
+    corr = float(np.corrcoef(axes.t_days, axes.U_primary)[0, 1])
+    assert round(corr, 2) == 0.96, corr
+    return {
+        "sessions": [
+            {"date": str(x)[:10], "plays": round(float(u))}
+            for x, u in zip(axes.date, axes.U_primary)
+        ],
+        "corr": round(corr, 3),
+    }
+
+
+def humidity() -> dict:
+    txt = subprocess.run(
+        ["git", "show", WEATHER], cwd=REPO, capture_output=True, text=True, check=True
+    ).stdout
+    w = pd.read_csv(StringIO(txt), parse_dates=["ts"]).dropna(subset=["rh"])
+    w = w.sort_values("ts")
+    assert w.ts.max().date() == JUN8
+    # share of days from the first to the last session with no reading
+    study = pd.date_range(FIRST, LAST, freq="D").date
+    have = set(w.ts.dt.date)
+    missing = sum(1 for x in study if x not in have) / len(study)
+    return {
+        "readings": [
+            [t.strftime("%Y-%m-%dT%H:%M"), round(float(v), 1)]
+            for t, v in zip(w.ts, w.rh)
+        ],
+        "last_reading": JUN8.isoformat(),
+        "missing_share": round(missing, 3),
+        "missing_window": [FIRST.isoformat(), LAST.isoformat()],
+    }
+
+
+def wander() -> list:
+    w = pd.read_csv(REPO / "graphs" / "data" / "within_vs_across.csv")
+    w = w[w.metric == "cw_hl1"].set_index("source")
+    labels = {
+        "repeat": "Same notes replayed, Jun 8",
+        "fs": "False start vs. full take",
+        "ampm": "Morning vs. afternoon, Dec 8",
+    }
+    return [
+        {
+            "key": k,
+            "label": lab,
+            "within": round(float(w.loc[k, "within_med"]), 2),
+            "across": round(float(w.loc[k, "across_med"]), 2),
+            "n_series": int(w.loc[k, "n_series"]),
+        }
+        for k, lab in labels.items()
+    ]
+
+
+def sections() -> list:
+    s = pd.read_csv(KEYS / "sections.csv")
+    return [
+        {
+            "section": x.section,
+            "lo_midi": int(x.lo_midi),
+            "hi_midi": int(x.hi_midi),
+            "lo_note": x.lo_note,
+            "hi_note": x.hi_note,
+            "wound": bool(x.wound),
+            "feature": x.feature,
+            "estimand": x.estimand,
+            "n_series": int(x.n_series),
+            **est(x.theta, x.ci_lo, x.ci_hi),
+        }
+        for x in s.itertuples()
+    ]
+
+
+def perkey() -> list:
+    k = pd.read_csv(KEYS / "perkey.csv")
+    return [
+        {
+            "midi": int(x.midi),
+            "note": x.note,
+            "section": x.section,
+            "feature": x.feature,
+            "estimand": x.estimand,
+            "n_dates": int(x.n_dates),
+            "n_series": int(x.n_series),
+            "plays": round(float(x.plays)),
+            **est(x.theta, x.ci_lo, x.ci_hi),
+        }
+        for x in k.itertuples()
+    ]
+
+
+def build() -> dict:
+    fx = effects()
+    return {
+        "findings": findings(fx),
+        "sessions": sessions(fx),
+        "sections": sections(),
+        "perkey": perkey(),
+        "use": use(),
+        "humidity": humidity(),
+        "wander": wander(),
+    }
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, obj in build().items():
+        p = OUT / f"{name}.json"
+        p.write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8")
+        print(f"{p.name}  {p.stat().st_size / 1024:.1f} KB")
+
+
+if __name__ == "__main__":
+    main()
