@@ -379,7 +379,7 @@ export function update(step, { animate }) {
   hover(
     kd,
     (k) =>
-      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>${feat === "sc_rel" ? "Brightness change, Nov 17 to Jun 8" : "Ring time change, Nov 17 to Sep 25"}: ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}${k.value < d0 || k.value > d1 ? "<br>(off the scale)" : ""}<br>Played ${thousands(k.plays)} times`,
+      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>${feat === "sc_rel" ? "Brightness change, Nov 17 to Jun 8" : "Ring time change, Nov 17 to Sep 25"}: ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}${k.value < d0 || k.value > d1 ? "<br>(off the scale)" : ""}<br>${thousands(k.plays)} notes in the play log`,
   );
 }
 

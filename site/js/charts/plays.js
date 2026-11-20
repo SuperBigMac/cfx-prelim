@@ -28,7 +28,7 @@ export function render(el, data, fig) {
     .attr("x", w)
     .attr("y", h + 38)
     .attr("text-anchor", "end")
-    .text(`Notes played on this key, ${feat.window} (log scale)`);
+    .text(`Notes on this key in the play log, ${feat.window} (log scale)`);
 
   yLabel(g, `Change in ${feat.label.toLowerCase()} (%)`, h, 66);
   const [d0, d1] = feat.domain;
@@ -55,7 +55,7 @@ export function render(el, data, fig) {
   hover(
     dots,
     (k) =>
-      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>Played ${thousands(k.plays)} times<br>${feat.label} change, ${feat.window} (fitted): ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}`,
+      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>${thousands(k.plays)} notes in the play log<br>${feat.label} change, ${feat.window} (fitted): ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}`,
   );
   const api = { g, x, y, w, h, keys, feat };
   el._api = api;

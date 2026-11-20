@@ -96,7 +96,7 @@ export function render(el, data, fig) {
   hover(
     kg,
     (k) =>
-      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>${feat.label}: ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}<br>Played ${thousands(k.plays)} times`,
+      `<b>${NOTE(k.midi)}</b> (${SECTION[k.section].name})<br>${feat.label}: ${signed(k.value)}, 95% CI ${signed(k.ci_lo)} to ${signed(k.ci_hi)}<br>${thousands(k.plays)} notes in the play log`,
   );
 
   // keyboard and section names
