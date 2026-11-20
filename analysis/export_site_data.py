@@ -28,6 +28,9 @@ import harness as h
 import perkey as pk
 import robust as r
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from keys_analysis import section_of
+
 HERE = Path(__file__).resolve().parent
 KEYS = HERE / "out"
 OUT = HERE.parent / "site" / "data"
@@ -297,6 +300,34 @@ def perkey_sessions() -> dict:
     }
 
 
+def key_use() -> dict:
+    """Each key's running count of notes in the play log, from delivery to each session.
+
+    Play-log note-ons plus the recording sessions' own strikes (experiment 005's U), on the
+    play log's scale, not the key counter's. Delivery is added as the zero point.
+    """
+    u = pd.read_csv(EXP / "005-per-key-power" / "use_perkey.csv")
+    dates = sorted(u.date.unique())
+    keys = []
+    for midi, k in u.groupby("key"):
+        k = k.set_index("date").loc[dates]
+        keys.append(
+            {
+                "midi": int(midi),
+                "section": section_of(int(midi)),
+                **{
+                    name: [0] + [int(v) for v in k[col]]
+                    for name, col in (
+                        ("total", "U"),
+                        ("human", "human"),
+                        ("protocol", "protocol"),
+                    )
+                },
+            }
+        )
+    return {"dates": [DELIVERED.isoformat(), *dates], "keys": keys}
+
+
 WANDER_NOTES = ("C#4", "F5", "A6")
 
 
@@ -380,6 +411,7 @@ def build() -> dict:
         "perkey": perkey(),
         "perkey_sessions": perkey_sessions(),
         "use": use(),
+        "key_use": key_use(),
         "humidity": humidity(),
         "wander": wander(),
         "wander_notes": wander_notes(),

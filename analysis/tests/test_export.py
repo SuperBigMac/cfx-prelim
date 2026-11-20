@@ -101,3 +101,22 @@ def test_review_numbers(data):
         and s["date_set"] == "drop_first"
     ]
     assert len(bass) == 1 and bass[0]["ci_lo"] > 0
+
+
+def test_key_use(data):
+    import keys_analysis as ka
+
+    u = data["key_use"]
+    d = u["dates"]
+    assert len(d) == 16
+    assert d[0] == "2025-09-16" and d[1] == "2025-11-17" and d[-1] == "2026-09-25"
+    keys = u["keys"]
+    assert [k["midi"] for k in keys] == list(range(21, 109))
+    for k in keys:
+        assert k["section"] == ka.section_of(k["midi"])
+        assert len(k["total"]) == len(k["human"]) == len(k["protocol"]) == 16
+        assert k["total"][0] == 0
+        assert all(a <= b for a, b in zip(k["total"], k["total"][1:]))
+        assert k["total"] == [h + p for h, p in zip(k["human"], k["protocol"])]
+    assert sum(k["total"][-1] for k in keys) == 2824234
+    assert max(keys, key=lambda k: k["total"][-1])["midi"] == 64
