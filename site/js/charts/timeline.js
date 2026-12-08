@@ -7,7 +7,7 @@ export function render(el, data) {
   const { g, w, h } = frame(el, { height: 170, margin: { top: 14, right: 16, bottom: 26, left: 8 } });
   const x = d3
     .scaleTime()
-    .domain([new Date("2025-09-01T00:00"), new Date("2026-10-20T00:00")])
+    .domain([new Date("2025-09-01T00:00"), new Date("2026-12-31T00:00")])
     .range([0, w]);
   timeAxis(g, x, h, w);
   const yJam = 34;
@@ -78,4 +78,27 @@ export function render(el, data) {
     .attr("stroke", (d) => (d.excluded ? C.ink : C.surface))
     .attr("stroke-width", 2);
   hover(dots, (d) => `<b>${day(d.date)}</b><br>${d.excluded ? "Excluded: recording setup problem" : "Session"}`);
+
+  // sessions recorded with another protocol: hollow diamonds, labelled
+  const extra = data.sessions.extra || [];
+  const marks = g
+    .append("g")
+    .selectAll("path")
+    .data(extra)
+    .join("path")
+    .attr("d", d3.symbol().type(d3.symbolDiamond).size(w < 520 ? 110 : 160))
+    .attr("transform", (d) => `translate(${x(parseDay(d.date))},${yDots})`)
+    .attr("fill", C.surface)
+    .attr("stroke", C.steel)
+    .attr("stroke-width", 2.5);
+  hover(marks, (d) => `<b>${day(d.date)}</b><br>Long protocol only: not one of the 15 sessions`);
+  g.append("g")
+    .selectAll("text")
+    .data(extra)
+    .join("text")
+    .attr("class", "lab ink")
+    .attr("x", (d) => x(parseDay(d.date)))
+    .attr("y", yDots + 26)
+    .attr("text-anchor", "middle")
+    .text(w < 520 ? "Nov 17" : "Nov 17: long protocol");
 }

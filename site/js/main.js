@@ -58,6 +58,7 @@ function fillValue(token, data) {
     const v = data.sessions.sessions.map((s) => s[parts[1]]);
     return `${signed(Math.min(...v))} to ${signed(Math.max(...v))}`;
   }
+  if (parts[0] === "extra") return signed(data.sessions.extra[0][parts[1]]);
   if (parts[0] === "register_p") return String(f.register_test_p);
   if (parts[0] === "corr") return data.use.corr.toFixed(2);
   if (parts[0] === "humidity") return `${Math.round(data.humidity.missing_share * 100)}%`;

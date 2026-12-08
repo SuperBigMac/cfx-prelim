@@ -118,6 +118,54 @@ def mic_residual_corr() -> float:
     return round(float(np.corrcoef(res[0], res[1])[0, 1]), 3)
 
 
+LONG_PACKET = REPO / "research" / "2026-11-17-long02" / "strikes_2026-11-17.csv.gz"
+# the long protocol's first 3 s stand in for the short protocol's whole-note measurements
+LONG_STANDIN = (
+    ("decay", "fixed_hl1", "fixed_ok1", "cw_hl1", "cw_ok1"),
+    ("bright", "sc_rel", None, "cw_sc_rel", None),
+)
+
+
+def extra_points(packet: Path = LONG_PACKET) -> list[dict]:
+    """The 2026-11-17 long-protocol session as one point on the sessions' scale, outside the fits.
+
+    Each held tone stands in for the automatic take's pedal-up first strike of the same key,
+    loudness and microphone, measured over its first 3 s. Its value is compared with that
+    note's middle value across the 15 sessions; the point is the same 20%-trimmed mean the
+    sessions use. Returns [] when the results packet is not in this checkout.
+    """
+    from scipy.stats import trim_mean
+
+    if not packet.exists():
+        return []
+    new = pd.read_csv(packet)
+    new = new[
+        (new.use == "main")
+        & (new.kind == "long")
+        & (new.pitch_ok == 1)
+        & new.track.isin(["tr1", "tr2"])
+    ]
+    rows = h.load_rows()
+    dates = sorted({x["date"] for x in rows})
+    point = {"date": "2026-11-17", "kind": "long_protocol"}
+    for name, col, ok, new_col, new_ok in LONG_STANDIN:
+        a, ids = h.matrix(rows, dates, col, ok)
+        keep = np.sum(np.isfinite(a), axis=0) >= 5
+        ref = dict(
+            zip([i for i, k in zip(ids, keep) if k], np.nanmedian(a[:, keep], axis=0))
+        )
+        sub = new if new_ok is None else new[new[new_ok] == 1]
+        dev = []
+        for x in sub.itertuples():
+            key = (x.track, "auto", "short", x.note, str(x.vel), "0", "1")
+            v = getattr(x, new_col)
+            if key in ref and np.isfinite(v) and v > 0:
+                dev.append(np.log(v) - ref[key])
+        point[name] = round(pct(100.0 * trim_mean(dev, 0.2)), 3)
+        point[f"n_{name}"] = len(dev)
+    return [point]
+
+
 def sessions(fx) -> dict:
     panels = h.build_panels()
     dp, bp = panels[("fixed_hl1", "full")], panels[("sc_rel", "full")]
@@ -153,6 +201,7 @@ def sessions(fx) -> dict:
             }
             for x, a, b in zip(dates, dy, by)
         ],
+        "extra": extra_points(),
         "fits": {
             "decay": [[iso(g), round(pct(np.polyval(lin, g)), 3)] for g in grid],
             "bright": [[iso(g), round(pct(np.polyval(quad, g)), 3)] for g in grid],

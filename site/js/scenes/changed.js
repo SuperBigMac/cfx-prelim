@@ -15,7 +15,10 @@ const STATES = {
   sections: { mode: "keys", feature: "sc_rel" },
   "sections-ring": { mode: "keys", feature: "fixed_hl1" },
 };
-const DOMAIN = { decay: [-4, 4], bright: [-2, 2], sc_rel: [-6, 16], fixed_hl1: [-50, 70] };
+const DOMAIN = { decay: [-4, 4], bright: [-2, 3], sc_rel: [-6, 16], fixed_hl1: [-50, 70] };
+// sessions recorded with another protocol: drawn as hollow diamonds, outside the fitted trend
+const EXTRA_LABEL = { long_protocol: ["Nov 17", "long protocol"] };
+const EXTRA_NOTE = "Long protocol only: the first 3 s of each held note stand in for the usual short notes. Not part of the fitted trend.";
 const TITLES = {
   "decay-dots": "Ring time at each session, vs. each note's middle value across the 15 sessions",
   "decay-fit": "Ring time at each session, vs. each note's middle value across the 15 sessions, with the fitted trend",
@@ -52,7 +55,7 @@ export function render(el, data, { width, height }) {
   const L = keyLayout(w);
   const x = d3
     .scaleTime()
-    .domain([new Date("2025-11-01T00:00"), new Date("2026-10-12T00:00")])
+    .domain([new Date("2025-11-01T00:00"), new Date("2026-12-20T00:00")])
     .range([0, w]);
   const y = d3.scaleLinear().domain(DOMAIN.decay).range([hTime, 0]);
 
@@ -130,6 +133,35 @@ export function render(el, data, { width, height }) {
     .attr("x", (d) => x(parseDay(d.date)) + (x(parseDay(d.date)) < w / 2 ? -4 : 4))
     .text((d) => ENDS[d.date]);
 
+  // extra points (another protocol): hollow diamonds with a direct label
+  const extraData = data.sessions.extra || [];
+  const diamond = d3.symbol().type(d3.symbolDiamond).size(narrow ? 90 : 130);
+  const extra = g
+    .append("g")
+    .selectAll("path")
+    .data(extraData, (d) => d.date)
+    .join("path")
+    .attr("d", diamond)
+    .attr("fill", C.surface)
+    .attr("stroke", C.steel)
+    .attr("stroke-width", 2.5)
+    .attr("opacity", 0);
+  const extraLabels = g
+    .append("g")
+    .selectAll("text")
+    .data(extraData, (d) => d.date)
+    .join("text")
+    .attr("class", "lab ink")
+    .attr("text-anchor", "middle")
+    .attr("opacity", 0);
+  // two short centred lines, so the label clears the highlight bracket at the last session
+  extraLabels
+    .selectAll("tspan")
+    .data((d) => (narrow ? EXTRA_LABEL[d.kind].slice(0, 1) : EXTRA_LABEL[d.kind]))
+    .join("tspan")
+    .attr("dy", (d, i) => (i ? 13 : 0))
+    .text((d) => d);
+
   // keyboard (keys mode), parked below the chart until needed
   const kb = g.append("g").attr("opacity", 0).attr("transform", `translate(0,${height})`);
   drawKeys(kb, w, keysH);
@@ -203,11 +235,16 @@ export function render(el, data, { width, height }) {
   leg.append("text").attr("class", "lab").attr("x", -6).attr("y", 8).attr("text-anchor", "end").text(narrow ? "Duller" : "vs. each key's middle value: duller");
   leg.append("text").attr("class", "lab").attr("x", lw + 6).attr("y", 8).text("Brighter");
 
-  S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, kb, keyG, wound, mapG, mapRows, yNote, map: { rowY, rowH, edges, keys: ps.keys }, narrow, step: null, intro: S?.intro || reduced() };
+  S = { data, svg, g, w, hTime, hKeys, keysH, x, y, L, gridG, zero, timeG, bands, fitA, fitB, split, fitPts, dots, endLabels, extra, extraLabels, kb, keyG, wound, mapG, mapRows, yNote, map: { rowY, rowH, edges, keys: ps.keys }, narrow, step: null, intro: S?.intro || reduced() };
   hover(dots, (d) => {
     const metric = S.metric || "decay";
     const label = metric === "decay" ? "Ring time" : "Brightness";
     return `<b>${day(d.date)}</b><br>${label}: ${signed(d[metric])} vs. each note's middle value across the 15 sessions${ENDS[d.date] && S.ends ? `<br>${ENDS[d.date]}` : ""}`;
+  });
+  hover(extra, (d) => {
+    const metric = S.metric || "decay";
+    const label = metric === "decay" ? "Ring time" : "Brightness";
+    return `<b>${day(d.date)}</b><br>${label}: ${signed(d[metric])} vs. each note's middle value across the 15 sessions<br>${EXTRA_NOTE}`;
   });
 }
 
@@ -223,6 +260,12 @@ function axisY(t, domain, h, animate) {
   S.gridG.selectAll(".tick line").attr("stroke", C.faint);
   const zs = animate ? S.zero.transition(t) : S.zero;
   zs.attr("y1", S.y(0)).attr("y2", S.y(0));
+}
+
+function hideExtra(go) {
+  go(S.extra).attr("opacity", 0);
+  S.extra.style("pointer-events", "none");
+  go(S.extraLabels).attr("opacity", 0);
 }
 
 export function update(step, { animate }) {
@@ -241,6 +284,7 @@ export function update(step, { animate }) {
     go(S.dots).attr("opacity", 0).attr("r", 0);
     S.dots.style("pointer-events", "none");
     go(S.endLabels).attr("opacity", 0);
+    hideExtra(go);
     go(S.fitA).attr("opacity", 0);
     go(S.fitB).attr("opacity", 0);
     go(S.bands).attr("opacity", 0);
@@ -286,6 +330,15 @@ export function update(step, { animate }) {
     go(S.endLabels)
       .attr("y", (d) => S.y(d[st.metric]) + 22)
       .attr("opacity", st.ends ? 1 : 0);
+    S.extra.style("pointer-events", null);
+    go(S.extra)
+      .attr("transform", (d) => `translate(${S.x(parseDay(d.date))},${S.y(d[st.metric])})`)
+      .attr("opacity", live ? (st.ends ? 0.3 : 1) : 0);
+    const lines = S.narrow ? 1 : 2;
+    S.extraLabels.selectAll("tspan").attr("x", (d, i, n) => S.x(parseDay(d3.select(n[i].parentNode).datum().date)));
+    go(S.extraLabels)
+      .attr("y", (d) => S.y(d[st.metric]) + (st.metric === "decay" ? 26 : -16 - 13 * (lines - 1)))
+      .attr("opacity", live && !st.ends ? 1 : 0);
 
     const line = d3
       .line()
@@ -323,6 +376,7 @@ export function update(step, { animate }) {
   go(S.dots).attr("opacity", 0).attr("r", 0);
   S.dots.style("pointer-events", "none");
   go(S.endLabels).attr("opacity", 0);
+  hideExtra(go);
   go(S.fitA).attr("opacity", 0);
   go(S.fitB).attr("opacity", 0);
   go(S.kb).attr("opacity", 1).attr("transform", `translate(0,${S.hKeys + 8})`);
@@ -399,6 +453,8 @@ export function intro(step) {
     .duration(420)
     .ease(d3.easeBackOut.overshoot(1.6))
     .attr("r", r);
+  S.extra.transition().delay(1000).duration(420).attr("opacity", st.ends ? 0.3 : 1);
+  S.extraLabels.transition().delay(1000).duration(420).attr("opacity", st.ends ? 0 : 1);
   if (st.fit) {
     S.fitA.transition().delay(900).duration(500).attr("opacity", 1);
     S.fitB.transition().delay(900).duration(500).attr("opacity", st.metric === "decay" ? 1 : 0);

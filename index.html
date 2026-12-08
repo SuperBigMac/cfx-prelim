@@ -49,8 +49,8 @@
   <aside class="note"><p>Thousands of notes, but the dates are our real sample size. Tuning, microphone placement and the room all change from one session to the next, so each date counts once.</p></aside>
   <p>Across <span data-fill="count:sessions"></span> session dates from November 2025 to September 2026, that comes to about <span data-fill="count:notes"></span> notes, including some repeats and extra takes on a few days. Every result below uses the two air microphones; the two contact pickups aren't used yet. A separate logger recorded what people played on the piano on <span data-fill="count:jamcorder_days"></span> days.</p>
   <p>Recording started on November 17, two months after delivery. By then the Disklavier's key counter suggests roughly <span data-fill="first_plays"></span> notes had already been played (an estimate between two counter readings; the Jamcorder play log counts more), so the earliest weeks of playing-in weren't recorded.</p>
-  <figure class="fig" data-chart="timeline" aria-label="Timeline from September 2025 to October 2026 with the piano's delivery, the 15 session dates, one excluded session on November 24, and a three-and-a-half-month summer gap with no sessions.">
-    <figcaption>The 15 sessions. November 24 is left out because of a recording setup problem. No sessions were recorded between June 8 and September 25.</figcaption>
+  <figure class="fig" data-chart="timeline" aria-label="Timeline from September 2025 to October 2026 with the piano's delivery, the 15 session dates, one excluded session on November 24, a three-and-a-half-month summer gap with no sessions, and a diamond on November 17, 2026 for a session that recorded only the long protocol.">
+    <figcaption>The 15 sessions. November 24 is left out because of a recording setup problem. No sessions were recorded between June 8 and September 25. The diamond is November 17, 2026: only the long protocol was recorded, so it appears on the charts below as a separate point and is not one of the 15.</figcaption>
   </figure>
 </section>
 
@@ -72,10 +72,12 @@
         <p>Ring time is <mark>up <span data-fill="D1:upm"></span> from November 17 to September 25</mark>, measured between the two ends of the fitted line. A straight line fits as well as anything fancier, and leaving out any one session keeps the estimate between <span data-fill="jk:range"></span>. A straight line has no bend for one late session to set, so here it runs across the summer; without September 25 the rise is <span data-fill="D1_drop_last:pm"></span>.</p>
         <p>Both air microphones point upward, <span data-fill="D1_tr1:pm"></span> and <span data-fill="D1_tr2:pm"></span>, but neither is clear alone. Combined, the interval is narrower than either, because the two microphones' session-to-session wobbles are unrelated (correlation <span data-fill="mic_corr"></span>) and partly cancel.</p>
         <p class="def"><b>CI</b> means confidence interval: how far an estimate could plausibly be off. The ± is half the width of a 95% interval.</p>
+        <p class="def"><b>The diamond</b> is November 17, 2026. Only the long protocol was recorded that night, so the first 3 seconds of each held note stand in for the usual short notes, on 76 of the 88 keys with the pedal up. Its ring time reads <span data-fill="extra:decay"></span>. It is not part of the fitted line, and it was recorded late in the evening, unlike the morning sessions.</p>
       </div>
       <div class="step" data-step="bright">
         <h3 class="finding"><span class="num">2</span>Brightness rose by June, but much of that rests on the first session</h3>
         <p>Brightness <mark>rose <span data-fill="B1:upm"></span> from November 17 to June 8</mark>, measured along the fitted curve.</p>
+        <p>The diamond, November 17, 2026, reads <span data-fill="extra:bright"></span>, above every one of the 15 sessions. It is one night, recorded with the long protocol only, and it is not part of the curve.</p>
         <p class="def"><b>Brightness</b> is the centre of a note's energy across its overtones, counted in partials (1 = the fundamental, 2 = the first overtone, and so on), and compared between sessions in percent. Higher is brighter.</p>
       </div>
       <div class="step" data-step="bright-ends">
