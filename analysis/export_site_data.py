@@ -37,6 +37,9 @@ OUT = HERE.parent / "site" / "data"
 EXP = REPO / "research" / "experiments"
 WEATHER = "origin/main:research/2026-10-23/weekly_findings/out/weather_augmented.csv"
 FIRST, JUN8, LAST = date(2025, 11, 17), date(2026, 6, 8), date(2026, 9, 25)
+EXTRA_WEATHER = (
+    Path(__file__).resolve().parent / "data" / "thermopro_after_2026-06-08.csv"
+)
 DELIVERED, EXCLUDED = date(2025, 9, 16), date(2025, 11, 24)
 
 
@@ -255,13 +258,17 @@ def use() -> dict:
     }
 
 
-def humidity() -> dict:
+def humidity(extra: Path = EXTRA_WEATHER) -> dict:
     txt = subprocess.run(
         ["git", "show", WEATHER], cwd=REPO, capture_output=True, text=True, check=True
     ).stdout
     w = pd.read_csv(StringIO(txt), parse_dates=["ts"]).dropna(subset=["rh"])
-    w = w.sort_values("ts")
     assert w.ts.max().date() == JUN8
+    # sensor exports downloaded after the committed table was built (Jun 8 to Nov 15, 2026)
+    if extra.exists():
+        more = pd.read_csv(extra, parse_dates=["ts"]).dropna(subset=["rh"])
+        w = pd.concat([w, more]).drop_duplicates("ts")
+    w = w.sort_values("ts")
     # share of days from the first to the last session with no reading
     study = pd.date_range(FIRST, LAST, freq="D").date
     have = set(w.ts.dt.date)
@@ -271,7 +278,7 @@ def humidity() -> dict:
             [t.strftime("%Y-%m-%dT%H:%M"), round(float(v), 1)]
             for t, v in zip(w.ts, w.rh)
         ],
-        "last_reading": JUN8.isoformat(),
+        "last_reading": w.ts.max().date().isoformat(),
         "missing_share": round(missing, 3),
         "missing_window": [FIRST.isoformat(), LAST.isoformat()],
     }

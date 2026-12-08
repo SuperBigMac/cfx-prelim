@@ -46,8 +46,19 @@ def test_sections_and_keys(data):
 
 def test_use_and_humidity(data):
     assert data["use"]["corr"] == pytest.approx(0.96, abs=0.005)
-    assert data["humidity"]["last_reading"] == "2026-06-08"
-    assert 0.40 <= data["humidity"]["missing_share"] <= 0.55
+    hum = data["humidity"]
+    assert hum["last_reading"] == "2026-11-15"
+    assert hum["missing_share"] == pytest.approx(0.310, abs=0.002)
+    ts = [t for t, _ in hum["readings"]]
+    assert len(ts) == 598
+    assert ts == sorted(set(ts))
+
+
+def test_humidity_without_new_exports(tmp_path):
+    hum = ex.humidity(tmp_path / "absent.csv")
+    assert hum["last_reading"] == "2026-06-08"
+    assert len(hum["readings"]) == 456
+    assert 0.40 <= hum["missing_share"] <= 0.55
 
 
 def test_files_small(tmp_path, monkeypatch):
