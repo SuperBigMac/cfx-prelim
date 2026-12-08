@@ -101,3 +101,35 @@ def test_review_numbers(data):
         and s["date_set"] == "drop_first"
     ]
     assert len(bass) == 1 and bass[0]["ci_lo"] > 0
+
+
+def test_key_use(data):
+    import keys_analysis as ka
+
+    u = data["key_use"]
+    d = u["dates"]
+    assert len(d) == 16
+    assert d[0] == "2025-09-16" and d[1] == "2025-11-17" and d[-1] == "2026-09-25"
+    keys = u["keys"]
+    assert [k["midi"] for k in keys] == list(range(21, 109))
+    for k in keys:
+        assert k["section"] == ka.section_of(k["midi"])
+        assert len(k["total"]) == len(k["human"]) == len(k["protocol"]) == 16
+        assert k["total"][0] == 0
+        assert all(a <= b for a, b in zip(k["total"], k["total"][1:]))
+        assert k["total"] == [h + p for h, p in zip(k["human"], k["protocol"])]
+    assert sum(k["total"][-1] for k in keys) == 2824234
+    assert max(keys, key=lambda k: k["total"][-1])["midi"] == 64
+
+
+def test_long_protocol_point_is_extra_not_a_session(data):
+    s = data["sessions"]
+    assert len(s["sessions"]) == 15 and s["fits"]["decay"][-1][0] == "2026-09-25"
+    (e,) = s["extra"]
+    assert e["date"] == "2026-11-17" and e["kind"] == "long_protocol"
+    assert round(e["decay"], 1) == -0.7 and round(e["bright"], 1) == 2.4
+    assert e["n_decay"] == 376 and e["n_bright"] == 431
+
+
+def test_extra_is_empty_without_the_results_packet(tmp_path):
+    assert ex.extra_points(tmp_path / "missing.csv.gz") == []

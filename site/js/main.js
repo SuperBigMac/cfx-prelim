@@ -5,8 +5,8 @@ import { prepareDrawIn, onFirstView } from "./motion.js";
 import { d3 } from "./theme.js";
 import { mountToc } from "./toc.js";
 
-const DATA = ["findings", "sessions", "sections", "perkey", "perkey_sessions", "use", "humidity", "wander", "wander_notes", "spectra"];
-const CHARTS = ["timeline", "spectra"];
+const DATA = ["findings", "sessions", "sections", "perkey", "perkey_sessions", "use", "key_use", "humidity", "wander", "wander_notes", "spectra"];
+const CHARTS = ["timeline", "spectra", "key_use"];
 const SCENES = ["changed", "open"];
 const DRAW_IN = new Set(["timeline"]);
 
@@ -58,6 +58,7 @@ function fillValue(token, data) {
     const v = data.sessions.sessions.map((s) => s[parts[1]]);
     return `${signed(Math.min(...v))} to ${signed(Math.max(...v))}`;
   }
+  if (parts[0] === "extra") return signed(data.sessions.extra[0][parts[1]]);
   if (parts[0] === "register_p") return String(f.register_test_p);
   if (parts[0] === "corr") return data.use.corr.toFixed(2);
   if (parts[0] === "humidity") return `${Math.round(data.humidity.missing_share * 100)}%`;

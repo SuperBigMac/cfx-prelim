@@ -28,6 +28,9 @@ import harness as h
 import perkey as pk
 import robust as r
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from keys_analysis import section_of
+
 HERE = Path(__file__).resolve().parent
 KEYS = HERE / "out"
 OUT = HERE.parent / "site" / "data"
@@ -115,6 +118,54 @@ def mic_residual_corr() -> float:
     return round(float(np.corrcoef(res[0], res[1])[0, 1]), 3)
 
 
+LONG_PACKET = REPO / "research" / "2026-11-17-long02" / "strikes_2026-11-17.csv.gz"
+# the long protocol's first 3 s stand in for the short protocol's whole-note measurements
+LONG_STANDIN = (
+    ("decay", "fixed_hl1", "fixed_ok1", "cw_hl1", "cw_ok1"),
+    ("bright", "sc_rel", None, "cw_sc_rel", None),
+)
+
+
+def extra_points(packet: Path = LONG_PACKET) -> list[dict]:
+    """The 2026-11-17 long-protocol session as one point on the sessions' scale, outside the fits.
+
+    Each held tone stands in for the automatic take's pedal-up first strike of the same key,
+    loudness and microphone, measured over its first 3 s. Its value is compared with that
+    note's middle value across the 15 sessions; the point is the same 20%-trimmed mean the
+    sessions use. Returns [] when the results packet is not in this checkout.
+    """
+    from scipy.stats import trim_mean
+
+    if not packet.exists():
+        return []
+    new = pd.read_csv(packet)
+    new = new[
+        (new.use == "main")
+        & (new.kind == "long")
+        & (new.pitch_ok == 1)
+        & new.track.isin(["tr1", "tr2"])
+    ]
+    rows = h.load_rows()
+    dates = sorted({x["date"] for x in rows})
+    point = {"date": "2026-11-17", "kind": "long_protocol"}
+    for name, col, ok, new_col, new_ok in LONG_STANDIN:
+        a, ids = h.matrix(rows, dates, col, ok)
+        keep = np.sum(np.isfinite(a), axis=0) >= 5
+        ref = dict(
+            zip([i for i, k in zip(ids, keep) if k], np.nanmedian(a[:, keep], axis=0))
+        )
+        sub = new if new_ok is None else new[new[new_ok] == 1]
+        dev = []
+        for x in sub.itertuples():
+            key = (x.track, "auto", "short", x.note, str(x.vel), "0", "1")
+            v = getattr(x, new_col)
+            if key in ref and np.isfinite(v) and v > 0:
+                dev.append(np.log(v) - ref[key])
+        point[name] = round(pct(100.0 * trim_mean(dev, 0.2)), 3)
+        point[f"n_{name}"] = len(dev)
+    return [point]
+
+
 def sessions(fx) -> dict:
     panels = h.build_panels()
     dp, bp = panels[("fixed_hl1", "full")], panels[("sc_rel", "full")]
@@ -150,6 +201,7 @@ def sessions(fx) -> dict:
             }
             for x, a, b in zip(dates, dy, by)
         ],
+        "extra": extra_points(),
         "fits": {
             "decay": [[iso(g), round(pct(np.polyval(lin, g)), 3)] for g in grid],
             "bright": [[iso(g), round(pct(np.polyval(quad, g)), 3)] for g in grid],
@@ -297,6 +349,34 @@ def perkey_sessions() -> dict:
     }
 
 
+def key_use() -> dict:
+    """Each key's running count of notes in the play log, from delivery to each session.
+
+    Play-log note-ons plus the recording sessions' own strikes (experiment 005's U), on the
+    play log's scale, not the key counter's. Delivery is added as the zero point.
+    """
+    u = pd.read_csv(EXP / "005-per-key-power" / "use_perkey.csv")
+    dates = sorted(u.date.unique())
+    keys = []
+    for midi, k in u.groupby("key"):
+        k = k.set_index("date").loc[dates]
+        keys.append(
+            {
+                "midi": int(midi),
+                "section": section_of(int(midi)),
+                **{
+                    name: [0] + [int(v) for v in k[col]]
+                    for name, col in (
+                        ("total", "U"),
+                        ("human", "human"),
+                        ("protocol", "protocol"),
+                    )
+                },
+            }
+        )
+    return {"dates": [DELIVERED.isoformat(), *dates], "keys": keys}
+
+
 WANDER_NOTES = ("C#4", "F5", "A6")
 
 
@@ -380,6 +460,7 @@ def build() -> dict:
         "perkey": perkey(),
         "perkey_sessions": perkey_sessions(),
         "use": use(),
+        "key_use": key_use(),
         "humidity": humidity(),
         "wander": wander(),
         "wander_notes": wander_notes(),
