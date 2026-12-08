@@ -13,7 +13,8 @@ const DRAW_IN = new Set(["timeline"]);
 async function load() {
   const entries = await Promise.all(
     DATA.map(async (name) => {
-      const r = await fetch(`site/data/${name}.json`);
+      // revalidate every load: the page text and its numbers must come from the same version
+      const r = await fetch(`site/data/${name}.json`, { cache: "no-cache" });
       if (!r.ok) throw new Error(`site/data/${name}.json: ${r.status}`);
       return [name, await r.json()];
     }),
