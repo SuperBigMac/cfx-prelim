@@ -34,6 +34,11 @@ Run from the cfx-disklavier root (branch `research/integration`) with its venv:
 .venv/bin/python -m pytest /path/to/cfx-prelim/analysis/tests -q
 ```
 
+The November 17, 2026 point (`sessions.json` → `extra`) is a long-protocol session shown outside
+the fits. `export_site_data.py` reads it from `research/2026-11-17-long02/` in cfx-disklavier
+(branch `analysis/long02-2026-11-17` until that is merged) and leaves `extra` empty when the
+folder is absent, so export from a checkout that has it.
+
 ## Preview and check
 
 ```sh

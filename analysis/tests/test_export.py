@@ -120,3 +120,16 @@ def test_key_use(data):
         assert k["total"] == [h + p for h, p in zip(k["human"], k["protocol"])]
     assert sum(k["total"][-1] for k in keys) == 2824234
     assert max(keys, key=lambda k: k["total"][-1])["midi"] == 64
+
+
+def test_long_protocol_point_is_extra_not_a_session(data):
+    s = data["sessions"]
+    assert len(s["sessions"]) == 15 and s["fits"]["decay"][-1][0] == "2026-09-25"
+    (e,) = s["extra"]
+    assert e["date"] == "2026-11-17" and e["kind"] == "long_protocol"
+    assert round(e["decay"], 1) == -0.7 and round(e["bright"], 1) == 2.4
+    assert e["n_decay"] == 376 and e["n_bright"] == 431
+
+
+def test_extra_is_empty_without_the_results_packet(tmp_path):
+    assert ex.extra_points(tmp_path / "missing.csv.gz") == []
