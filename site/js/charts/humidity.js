@@ -1,36 +1,18 @@
-// Room humidity every 12 hours, with gaps, and the period after the latest sensor export.
+// Room humidity every 12 hours, with gaps.
 import { d3, C, frame, timeAxis, showTip, hideTip, parseDay, yLabel } from "../theme.js";
 import { day } from "../format.js";
 
 export function render(el, data) {
   const start = new Date("2025-11-01T00:00");
-  const end = new Date("2026-12-01T00:00");
+  const end = new Date("2026-11-22T00:00");
   const pts = data.humidity.readings.map(([t, v]) => ({ t: new Date(t), v })).filter((p) => p.t >= start);
   const { g, w, h } = frame(el, { height: 250, margin: { top: 14, right: 16, bottom: 46, left: 62 } });
   const x = d3.scaleTime().domain([start, end]).range([0, w]);
   const y = d3.scaleLinear().domain([20, 70]).range([h, 0]);
   const last = parseDay(data.humidity.last_reading);
 
-  // shade the stretch after the latest export; label it only when there is room for the words
-  const band = w - x(last) >= 90;
-  g.append("rect").attr("x", x(last)).attr("y", 0).attr("width", w - x(last)).attr("height", h).attr("fill", C.faint);
-  if (band) {
-    g.append("text")
-      .attr("class", "lab ink")
-      .attr("x", (x(last) + w) / 2)
-      .attr("y", y(52))
-      .attr("text-anchor", "middle")
-      .text("Not yet");
-    g.append("text")
-      .attr("class", "lab ink")
-      .attr("x", (x(last) + w) / 2)
-      .attr("y", y(52) + 17)
-      .attr("text-anchor", "middle")
-      .text("downloaded");
-  }
-
   const tv = [20, 40, 60];
-  g.append("g").attr("class", "grid").selectAll("line").data(tv).join("line").attr("x2", x(last)).attr("y1", y).attr("y2", y);
+  g.append("g").attr("class", "grid").selectAll("line").data(tv).join("line").attr("x2", w).attr("y1", y).attr("y2", y);
   g.append("g")
     .attr("class", "axis")
     .call(
@@ -91,11 +73,6 @@ export function render(el, data) {
     .on("pointermove", (e) => {
       const [mx] = d3.pointer(e);
       const t = x.invert(mx);
-      if (t > last) {
-        rule.attr("opacity", 0);
-        showTip(e, `No readings downloaded after ${day(data.humidity.last_reading)}`);
-        return;
-      }
       const p = pts[bis(pts, t)];
       const far = Math.abs(p.t - t) > 2 * 864e5;
       rule.attr("x1", x(p.t)).attr("x2", x(p.t)).attr("opacity", far ? 0 : 0.5);
@@ -105,7 +82,7 @@ export function render(el, data) {
       rule.attr("opacity", 0);
       hideTip();
     });
-  const api = { g, x, y, w, h, last, pts, band };
+  const api = { g, x, y, w, h, last, pts };
   el._api = api;
   el.dispatchEvent(new CustomEvent("redrawn"));
   return api;

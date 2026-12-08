@@ -111,7 +111,6 @@ export function highlight(step, { animate }) {
       o.append("text").attr("class", "lab strong").attr("x", cx).attr("y", Math.max(12, top - 10)).attr("text-anchor", "middle").style("font-size", "13px").attr("stroke", "#fff").attr("stroke-width", 4).style("paint-order", "stroke").text(text);
     }
   } else if (step === "humidity") {
-    if (api.band) box(o, api.x(api.last), 0, api.w, api.h);
     const gaps = [];
     for (let i = 1; i < api.pts.length; i++) {
       if (api.pts[i].t - api.pts[i - 1].t > 2 * 864e5) gaps.push([api.pts[i - 1].t, api.pts[i].t]);
