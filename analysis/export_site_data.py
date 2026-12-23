@@ -37,7 +37,32 @@ OUT = HERE.parent / "site" / "data"
 EXP = REPO / "research" / "experiments"
 WEATHER = "origin/main:research/2026-10-23/weekly_findings/out/weather_augmented.csv"
 FIRST, JUN8, LAST = date(2025, 11, 17), date(2026, 6, 8), date(2026, 9, 25)
+EXTRA_WEATHER = (
+    Path(__file__).resolve().parent / "data" / "thermopro_after_2026-06-08.csv"
+)
 DELIVERED, EXCLUDED = date(2025, 9, 16), date(2025, 11, 24)
+# recordings outside the 15 sessions, from the session folders and the tuning and tech log
+LONG_PROTOCOL = ("2025-11-03", "2025-12-08", "2026-11-17")
+TRIALS = (
+    "2025-09-26",
+    "2025-09-29",
+    "2025-10-10",
+    "2025-10-19",
+    "2025-10-20",
+    "2025-10-21",
+    "2025-11-10",
+)
+# key counter readings (experiment 001's names) and their dates
+COUNTER_READINGS = {
+    "xl251021": "2025-10-21",
+    "xl251114": "2025-11-14",
+    "xl251208": "2025-12-08",
+    "pdf260330": "2026-03-30",
+    "xl260413": "2026-04-13",
+    "xl260427": "2026-04-27",
+    "x260511": "2026-05-11",
+    "x260608": "2026-06-08",
+}
 
 
 def pct(x) -> float:
@@ -75,6 +100,8 @@ def effect(fx, subset, feature, estimand, date_set="full"):
 
 
 def findings(fx) -> dict:
+    ring = json.loads((KEYS / "ring_time_check.json").read_text())
+    every = ring["every_fit"]
     return {
         "D1": effect(fx, "pooled", "fixed_hl1", "D1"),
         "B1": effect(fx, "pooled", "sc_rel", "B1"),
@@ -85,6 +112,14 @@ def findings(fx) -> dict:
         "mic_resid_corr": mic_residual_corr(),
         "D1_tr1": effect(fx, "tr1", "fixed_hl1", "D1"),
         "D1_tr2": effect(fx, "tr2", "fixed_hl1", "D1"),
+        # the contact pickups: the study's secondary check (tr4 has 10 usable sessions)
+        "D1_tr3": effect(fx, "tr3", "fixed_hl1", "D1"),
+        "D1_tr4": effect(fx, "tr4", "fixed_hl1", "D1"),
+        **{f"B1_tr{i}": effect(fx, f"tr{i}", "sc_rel", "B1") for i in (1, 2, 3, 4)},
+        # ring_time_check.py: the same estimate without dropping poor fits
+        "D1_every_fit": est(every["theta"], every["ci_lo"], every["ci_hi"]),
+        "low_bass_pass": ring["low_bass"]["pass_share"]
+        | ring["low_bass"]["pass_by_loudness"],
         # experiment 020 jackknife range of D1 (REPORT.md R5 table), 100 x log
         "D1_jackknife": [round(pct(4.10), 3), round(pct(5.23), 3)],
         # experiment 010: test of "same brightness trend in every register",
@@ -212,6 +247,8 @@ def sessions(fx) -> dict:
             "jamcorder": ["2025-09-17", "2026-10-01"],
             "jamcorder_days": jamcorder_days(),
             "summer_gap": [JUN8.isoformat(), LAST.isoformat()],
+            "long": list(LONG_PROTOCOL),
+            "trials": list(TRIALS),
         },
         "counts": counts(dates),
     }
@@ -238,30 +275,46 @@ def jamcorder_days() -> list:
 
 
 def use() -> dict:
+    """The two counts of playing: the Jamcorder play log at each session, and every reading
+    of the piano's own key counter. The counter loses whole playing sessions
+    (counter_check.py), so the correlation with time uses the log."""
     axes = pd.read_csv(EXP / "003-use-axis-audit-primary-u" / "session_axes.csv")
     axes = axes[axes.accepted]
-    corr = float(np.corrcoef(axes.t_days, axes.U_primary)[0, 1])
-    assert round(corr, 2) == 0.96, corr
+    meta = pd.read_csv(
+        EXP / "001-use-axis-jamcorder-validation" / "odometer_meta.csv"
+    ).set_index("source")
+    check = json.loads((KEYS / "counter_check.json").read_text())
+
+    def corr(x) -> float:
+        return round(float(np.corrcoef(x.t_days, x.U_jam)[0, 1]), 3)
+
     return {
         "sessions": [
-            {"date": str(x)[:10], "plays": round(float(u))}
-            for x, u in zip(axes.date, axes.U_primary)
+            {"date": str(x)[:10], "log": int(n)} for x, n in zip(axes.date, axes.U_jam)
         ],
-        "corr": round(corr, 3),
+        "counter": [
+            {"date": day, "plays": int(meta.play_sum[src])}
+            for src, day in COUNTER_READINGS.items()
+        ],
+        "corr": corr(axes),
         # the one late session is where playing and time come apart
-        "corr_no_last": round(
-            float(np.corrcoef(axes.t_days[:-1], axes.U_primary[:-1])[0, 1]), 3
-        ),
+        "corr_no_last": corr(axes[:-1]),
+        "april": check["april"],
+        "early_unlogged": check["early_unlogged"],
     }
 
 
-def humidity() -> dict:
+def humidity(extra: Path = EXTRA_WEATHER) -> dict:
     txt = subprocess.run(
         ["git", "show", WEATHER], cwd=REPO, capture_output=True, text=True, check=True
     ).stdout
     w = pd.read_csv(StringIO(txt), parse_dates=["ts"]).dropna(subset=["rh"])
-    w = w.sort_values("ts")
     assert w.ts.max().date() == JUN8
+    # sensor exports downloaded after the committed table was built (Jun 8 to Nov 15, 2026)
+    if extra.exists():
+        more = pd.read_csv(extra, parse_dates=["ts"]).dropna(subset=["rh"])
+        w = pd.concat([w, more]).drop_duplicates("ts")
+    w = w.sort_values("ts")
     # share of days from the first to the last session with no reading
     study = pd.date_range(FIRST, LAST, freq="D").date
     have = set(w.ts.dt.date)
@@ -271,7 +324,7 @@ def humidity() -> dict:
             [t.strftime("%Y-%m-%dT%H:%M"), round(float(v), 1)]
             for t, v in zip(w.ts, w.rh)
         ],
-        "last_reading": JUN8.isoformat(),
+        "last_reading": w.ts.max().date().isoformat(),
         "missing_share": round(missing, 3),
         "missing_window": [FIRST.isoformat(), LAST.isoformat()],
     }

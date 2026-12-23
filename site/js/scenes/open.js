@@ -10,7 +10,7 @@ import * as wander from "../charts/wander.js";
 
 const LAYERS = { use, plays, humidity, wander };
 const TITLES = {
-  use: "Notes played since delivery, at each session (estimated from the key counter)",
+  use: "Notes played since delivery: the play log and the piano's own key counter",
   plays: "Change per key vs. notes played on that key over the same period",
   humidity: "Room relative humidity, every 12 hours",
   wander: "Ring time of three notes at each session, and six strikes of each on one day",
@@ -94,7 +94,7 @@ export function highlight(step, { animate }) {
     const p = api.pts;
     const a = p[p.length - 2];
     const b = p[p.length - 1];
-    box(o, api.x(a.d), api.y(Math.max(a.plays, b.plays)), api.x(b.d), api.y(Math.min(a.plays, b.plays)), "Summer: estimated from the play log", { above: false, anchor: "end" });
+    box(o, api.x(a.d), api.y(Math.max(a.log, b.log)), api.x(b.d), api.y(Math.min(a.log, b.log)), "Summer: one day in the log", { above: false, anchor: "end" });
   } else if (step === "plays") {
     // bring the bass and treble forward, fade the rest, and label each group where it sits
     const bright = api.feat.key === "sc_rel";
@@ -111,7 +111,6 @@ export function highlight(step, { animate }) {
       o.append("text").attr("class", "lab strong").attr("x", cx).attr("y", Math.max(12, top - 10)).attr("text-anchor", "middle").style("font-size", "13px").attr("stroke", "#fff").attr("stroke-width", 4).style("paint-order", "stroke").text(text);
     }
   } else if (step === "humidity") {
-    box(o, api.x(api.last), 0, api.w, api.h);
     const gaps = [];
     for (let i = 1; i < api.pts.length; i++) {
       if (api.pts[i].t - api.pts[i - 1].t > 2 * 864e5) gaps.push([api.pts[i - 1].t, api.pts[i].t]);

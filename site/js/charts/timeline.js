@@ -1,17 +1,20 @@
-// Session timeline: delivery, the play-log span, the 15 sessions, the excluded date and the summer gap.
+// Session timeline, in three rows: days with a play-log file; the 15 sessions, the excluded date and
+// the summer gap; and everything else recorded (tests, and each time the long protocol was run).
 import { d3, C, frame, timeAxis, hover, parseDay } from "../theme.js";
 import { day } from "../format.js";
 
 export function render(el, data) {
   const { sessions, timeline } = data.sessions;
-  const { g, w, h } = frame(el, { height: 170, margin: { top: 14, right: 16, bottom: 26, left: 8 } });
+  const { g, w, h } = frame(el, { height: 222, margin: { top: 14, right: 16, bottom: 26, left: 8 } });
   const x = d3
     .scaleTime()
     .domain([new Date("2025-09-01T00:00"), new Date("2026-12-31T00:00")])
     .range([0, w]);
   timeAxis(g, x, h, w);
   const yJam = 34;
-  const yDots = h - 34;
+  const yDots = 92;
+  const yOther = 146;
+  const narrow = w < 520;
 
   // play log: one tick per day with a record (the log has gaps)
   const j0 = parseDay(timeline.jamcorder[0]);
@@ -53,7 +56,7 @@ export function render(el, data) {
     .attr("x", (x(s0) + x(s1)) / 2)
     .attr("y", yDots - 16)
     .attr("text-anchor", "middle")
-    .text(w < 520 ? "No sessions" : "3.5 months, no sessions");
+    .text(narrow ? "No sessions" : "3.5 months, no sessions");
   g.append("line")
     .attr("x1", x(s0) + 10)
     .attr("x2", x(s1) - 10)
@@ -65,7 +68,7 @@ export function render(el, data) {
   // sessions + the excluded one
   const pts = sessions.map((s) => ({ date: s.date, excluded: false }));
   pts.push({ date: timeline.excluded, excluded: true });
-  const r = w < 520 ? 5 : 7;
+  const r = narrow ? 5 : 7;
   const dots = g
     .append("g")
     .selectAll("circle")
@@ -79,26 +82,52 @@ export function render(el, data) {
     .attr("stroke-width", 2);
   hover(dots, (d) => `<b>${day(d.date)}</b><br>${d.excluded ? "Excluded: recording setup problem" : "Session"}`);
 
-  // sessions recorded with another protocol: hollow diamonds, labelled
-  const extra = data.sessions.extra || [];
+  const rowLabel = (text, y) =>
+    g
+      .append("text")
+      .attr("class", "lab ink")
+      .attr("x", x(j0) + 6)
+      .attr("y", y - 15)
+      .text(text);
+  rowLabel(narrow ? "15 sessions" : "Short protocol: the 15 sessions", yDots);
+  rowLabel(narrow ? "Tests (○) and long protocol (◇)" : "Other recordings: tests (○) and the long protocol (◇)", yOther);
+
+  const trials = g
+    .append("g")
+    .selectAll("circle")
+    .data(timeline.trials)
+    .join("circle")
+    .attr("cx", (d) => x(parseDay(d)))
+    .attr("cy", yOther)
+    .attr("r", narrow ? 3 : 4.5)
+    .attr("fill", C.surface)
+    .attr("stroke", C.grey)
+    .attr("stroke-width", 2);
+  hover(trials, (d) => `<b>${day(d)}</b><br>Test recording, with other note files: not comparable with the 15 sessions`);
+
+  const LONG = {
+    "2025-11-03": "First long protocol, mostly complete",
+    "2025-12-08": "Long protocol, the same day as one of the 15 sessions",
+    "2026-11-17": "Long protocol only: not one of the 15 sessions",
+  };
   const marks = g
     .append("g")
     .selectAll("path")
-    .data(extra)
+    .data(timeline.long)
     .join("path")
-    .attr("d", d3.symbol().type(d3.symbolDiamond).size(w < 520 ? 110 : 160))
-    .attr("transform", (d) => `translate(${x(parseDay(d.date))},${yDots})`)
+    .attr("d", d3.symbol().type(d3.symbolDiamond).size(narrow ? 80 : 150))
+    .attr("transform", (d) => `translate(${x(parseDay(d))},${yOther})`)
     .attr("fill", C.surface)
     .attr("stroke", C.steel)
     .attr("stroke-width", 2.5);
-  hover(marks, (d) => `<b>${day(d.date)}</b><br>Long protocol only: not one of the 15 sessions`);
+  hover(marks, (d) => `<b>${day(d)}</b><br>${LONG[d]}`);
   g.append("g")
     .selectAll("text")
-    .data(extra)
+    .data(narrow ? timeline.long.slice(-1) : timeline.long)
     .join("text")
-    .attr("class", "lab ink")
-    .attr("x", (d) => x(parseDay(d.date)))
-    .attr("y", yDots + 26)
+    .attr("class", "lab")
+    .attr("x", (d) => x(parseDay(d)))
+    .attr("y", yOther + 23)
     .attr("text-anchor", "middle")
-    .text(w < 520 ? "Nov 17" : "Nov 17: long protocol");
+    .text((d) => d3.timeFormat("%b %-d")(parseDay(d)));
 }
