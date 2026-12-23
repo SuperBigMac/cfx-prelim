@@ -45,7 +45,7 @@ def test_sections_and_keys(data):
 
 
 def test_use_and_humidity(data):
-    assert data["use"]["corr"] == pytest.approx(0.96, abs=0.005)
+    assert data["use"]["corr"] == pytest.approx(0.940, abs=0.001)
     hum = data["humidity"]
     assert hum["last_reading"] == "2026-11-15"
     assert hum["missing_share"] == pytest.approx(0.310, abs=0.002)
@@ -100,7 +100,7 @@ def test_review_numbers(data):
     f = data["findings"]
     assert round(f["D1_drop_last"]["value"], 1) == 5.4
     assert -0.3 < f["mic_resid_corr"] < 0.1
-    assert round(data["use"]["corr_no_last"], 3) >= 0.99
+    assert data["use"]["corr_no_last"] == pytest.approx(0.969, abs=0.001)
     days = data["sessions"]["timeline"]["jamcorder_days"]
     assert len(days) == data["sessions"]["counts"]["jamcorder_days"] == 132
     assert days[0] == "2025-09-17" and days[-1] == "2026-10-01"
@@ -144,3 +144,39 @@ def test_long_protocol_point_is_extra_not_a_session(data):
 
 def test_extra_is_empty_without_the_results_packet(tmp_path):
     assert ex.extra_points(tmp_path / "missing.csv.gz") == []
+
+
+def test_use_has_the_play_log_and_the_key_counter(data):
+    u = data["use"]
+    assert len(u["sessions"]) == 15
+    assert all(set(s) == {"date", "log"} for s in u["sessions"])
+    assert u["sessions"][0]["log"] == 191058 and u["sessions"][-1]["log"] == 2742479
+    c = u["counter"]
+    assert len(c) == 8
+    assert c[0] == {"date": "2025-10-21", "plays": 39423}
+    assert c[-1] == {"date": "2026-06-08", "plays": 471362}
+    assert [r["plays"] for r in c] == sorted(r["plays"] for r in c)
+    assert u["early_unlogged"] == 35960
+    assert u["april"]["counter_gain"] == 25104
+
+
+def test_every_microphone_is_reported(data):
+    f = data["findings"]
+    assert round(f["D1_tr3"]["value"], 1) == 2.0
+    assert round(f["D1_tr4"]["value"], 1) == 4.1
+    assert all(f[f"B1_tr{i}"]["ci_lo"] > 0 for i in (1, 2, 3, 4))
+
+
+def test_ring_time_with_every_fit_kept(data):
+    f = data["findings"]
+    assert round(f["D1_every_fit"]["value"], 1) == 5.5
+    assert f["low_bass_pass"]["1"] < 0.4
+    assert f["low_bass_pass"]["4"] > 0.85
+
+
+def test_timeline_lists_other_recordings(data):
+    t = data["sessions"]["timeline"]
+    assert t["long"] == ["2025-11-03", "2025-12-08", "2026-11-17"]
+    assert t["trials"][0] == "2025-09-26" and "2025-10-21" in t["trials"]
+    # none of the trial dates is one of the 15 sessions
+    assert not set(t["trials"]) & {s["date"] for s in data["sessions"]["sessions"]}

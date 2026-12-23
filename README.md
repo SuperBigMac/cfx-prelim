@@ -15,14 +15,18 @@ concert grand change as it is played in? Preliminary results, not peer reviewed.
     name in the scene. All motion goes through `site/js/motion.js` and is skipped when the
     reader's system asks for reduced motion.
 - `analysis/`: the Python that makes `site/data/`. It reuses the study pipeline from the
-  cfx-disklavier repo unchanged and fits nothing new.
+  cfx-disklavier repo unchanged.
   - `keys_analysis.py`: change by string section (bass A0–E2, wound; tenor F2–C♯5;
     low treble D5–G6; treble G♯6–C8) and by key, with how often each key was played.
+  - `counter_check.py`: shows that the piano's own key counter keeps some playing sessions whole
+    and loses others, so the site counts playing from the Jamcorder log.
+  - `ring_time_check.py`: which low notes fail the decay fit, and the ring-time estimate with
+    every fit kept.
   - `export_site_data.py`: writes the JSON the site reads.
 - `poster/`: the November 6 print poster (PDF, its screen view at `poster/`, and the scripts
   that made it). Kept as it was; a new print version can be made from the site later.
 - `tools/check_site.py`: loads the site at phone, tablet and laptop widths and fails on empty
-  numbers, browser errors, sideways scrolling or missing charts.
+  numbers, browser errors, sideways scrolling, missing charts or charts cut off by their panel.
 
 ## Updating the numbers
 
@@ -30,6 +34,8 @@ Run from the cfx-disklavier root (branch `research/integration`) with its venv:
 
 ```sh
 .venv/bin/python /path/to/cfx-prelim/analysis/keys_analysis.py
+.venv/bin/python /path/to/cfx-prelim/analysis/counter_check.py    # needs work/001/events.npz
+.venv/bin/python /path/to/cfx-prelim/analysis/ring_time_check.py
 .venv/bin/python /path/to/cfx-prelim/analysis/export_site_data.py
 .venv/bin/python -m pytest /path/to/cfx-prelim/analysis/tests -q
 ```
