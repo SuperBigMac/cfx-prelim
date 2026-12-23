@@ -12,7 +12,9 @@ const MAX_K = { A1: 40, A3: 23, A5: 6, A6: 4 };
 const SECTION_OF = { A1: "bass", A3: "tenor", A5: "low treble", A6: "treble" };
 const fmtDay = d3.timeFormat("%b %-d, %Y");
 
-const state = { note: "A1", mode: "spectrum", i: 0, playing: false, run: 0, timer: null };
+const STALLED = 10000; // ms without sound before giving up on a clip
+
+const state = { note: "A1", mode: "spectrum", i: 0, playing: false, finished: false, run: 0, timer: null };
 
 function median(xs) {
   const s = xs.filter((v) => v != null).sort((a, b) => a - b);
@@ -47,7 +49,7 @@ function controls(fig, data, rerender) {
       <button type="button" data-mode="change" aria-pressed="false">Change vs. middle</button>
     </div>
     <div class="player">
-      <button type="button" class="play" aria-label="Play each session's recording">Play</button>
+      <button type="button" class="play">Play</button>
       <input type="range" min="0" value="0" step="1" aria-label="Session">
       <output class="when"></output>
       <audio preload="none"></audio>
@@ -81,6 +83,7 @@ function stop(box) {
   state.run += 1; // anything still pending from the last run is now ignored
   clearTimeout(state.timer);
   state.playing = false;
+  state.finished = false;
   box.querySelector("audio").pause();
   box.querySelector(".play").textContent = "Play";
 }
@@ -89,7 +92,8 @@ function start(box, data, rerender) {
   const { sessions } = noteModel(data, state.note);
   const { files } = data.clips[state.note];
   const audio = box.querySelector("audio");
-  if (state.i >= sessions.length - 1) state.i = 0;
+  if (state.finished) state.i = 0; // after a full run, start again
+  state.finished = false;
   const run = ++state.run;
   const current = () => run === state.run;
   state.playing = true;
@@ -97,16 +101,33 @@ function start(box, data, rerender) {
 
   const next = () => {
     if (!current()) return;
-    if (state.i >= sessions.length - 1) return stop(box);
+    if (state.i >= sessions.length - 1) {
+      stop(box);
+      state.finished = true;
+      return;
+    }
     state.i += 1;
     playSession();
   };
   const failed = () => {
     if (!current()) return;
     stop(box);
-    box.querySelector(".when").textContent = "The recording didn't load. Press Play to try again.";
+    box.querySelector(".when").textContent = "The recording couldn't play. Press Play to try again.";
+  };
+  const watch = () => {
+    if (!current()) return;
+    clearTimeout(state.timer);
+    state.timer = setTimeout(failed, STALLED);
+  };
+  audio.onended = next;
+  audio.onerror = failed;
+  audio.ontimeupdate = watch;
+  // paused from outside the page, such as by a phone's own controls
+  audio.onpause = () => {
+    if (current() && !audio.ended) stop(box);
   };
   const playSession = () => {
+    clearTimeout(state.timer);
     rerender(true);
     const src = files[sessions[state.i].date];
     if (!src) {
@@ -114,8 +135,10 @@ function start(box, data, rerender) {
       return;
     }
     audio.src = src;
-    audio.onended = next;
-    audio.play().catch(failed);
+    watch();
+    audio.play().catch((e) => {
+      if (e.name !== "AbortError") failed();
+    });
   };
   playSession();
 }

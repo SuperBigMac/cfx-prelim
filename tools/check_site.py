@@ -51,14 +51,43 @@ def check_audio(page, requests) -> list[str]:
     page.wait_for_timeout(900)
     if page.input_value(f"{fig} input") != "1" or paused():
         problems.append("playback didn't move on to the second session")
+    if page.get_attribute(f"{fig} .play", "aria-label"):
+        problems.append("a fixed label hides Play and Pause from screen readers")
+    page.eval_on_selector(
+        f"{fig} audio", "a => a.pause()"
+    )  # as a phone's own controls do
+    page.wait_for_timeout(200)
+    if label() != "Play":
+        problems.append("a pause from outside the page leaves the button on Pause")
+    # the last session plays when chosen, and only a finished run starts again from the first
+    page.eval_on_selector(
+        f"{fig} input",
+        "i => { i.value = i.max; i.dispatchEvent(new Event('input', { bubbles: true })); }",
+    )
+    page.click(f"{fig} .play")
+    page.wait_for_timeout(500)
+    if clips()[-1] != "A1_2026-09-25.mp3":
+        problems.append(f"Play on the last session played {clips()[-1]}")
+    page.eval_on_selector(f"{fig} audio", "a => { a.playbackRate = 16; }")
+    page.wait_for_timeout(900)
+    ended = label()
+    page.click(f"{fig} .play")
+    page.wait_for_timeout(300)
+    if ended != "Play" or page.input_value(f"{fig} input") != "0":
+        problems.append("a finished run doesn't start again from the first session")
     page.click(f'{fig} [data-note="A5"]')
     if not paused() or label() != "Play":
         problems.append("changing the note didn't stop the sound")
     page.route("**/site/audio/A5_*", lambda r: r.fulfill(status=200, body="not audio"))
     page.click(f"{fig} .play")
     page.wait_for_timeout(500)
-    if label() != "Play" or "load" not in page.inner_text(f"{fig} .when"):
+    if label() != "Play" or "play" not in page.inner_text(f"{fig} .when"):
         problems.append("a clip that can't be played isn't reported")
+    if (
+        page.eval_on_selector(f"{fig} .when", "e => getComputedStyle(e).whiteSpace")
+        == "nowrap"
+    ):
+        problems.append("the message under the player can't wrap")
     return problems
 
 
