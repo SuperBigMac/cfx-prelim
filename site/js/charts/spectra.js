@@ -1,6 +1,6 @@
 // One note's partial spectrum, session by session. Bars are each partial's share of the note's
 // energy; the outline is each partial's middle value across the sessions; "Change" shows each
-// partial's difference from that middle value. Play steps through the sessions.
+// partial's difference from that middle value. "Step through" shows the sessions in turn (silently: the site has no audio).
 import { d3, C, frame, hover, parseDay, yLabel } from "../theme.js";
 import { dur, reduced } from "../motion.js";
 
@@ -46,7 +46,7 @@ function controls(fig, data, rerender) {
       <button type="button" data-mode="change" aria-pressed="false">Change vs. middle</button>
     </div>
     <div class="player">
-      <button type="button" class="play" aria-label="Play through the sessions">Play</button>
+      <button type="button" class="play" aria-label="Step through the sessions">Step through</button>
       <input type="range" min="0" value="0" step="1" aria-label="Session">
       <output class="when"></output>
     </div>`;
@@ -77,7 +77,7 @@ function controls(fig, data, rerender) {
 function stop(box) {
   clearInterval(state.timer);
   state.timer = null;
-  box.querySelector(".play").textContent = "Play";
+  box.querySelector(".play").textContent = "Step through";
 }
 
 function start(box, data, rerender) {

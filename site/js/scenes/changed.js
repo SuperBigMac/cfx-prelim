@@ -49,7 +49,7 @@ export function render(el, data, { width, height }) {
   const keysH = narrow ? 34 : 48;
   const w = width - m.left - m.right;
   const hTime = height - m.top - m.bottom;
-  const hKeys = height - m.top - (keysH + 52);
+  const hKeys = height - m.top - (keysH + 56);
   const svg = d3.select(el).append("svg").attr("width", width).attr("height", height).attr("role", "img");
   const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
   const L = keyLayout(w);
@@ -167,9 +167,11 @@ export function render(el, data, { width, height }) {
   drawKeys(kb, w, keysH);
   for (const s of SECTIONS) {
     const [x0, x1] = L.span(s.lo, s.hi);
-    kb.append("text").attr("class", "lab strong").attr("x", (x0 + x1) / 2).attr("y", keysH + 16).attr("text-anchor", "middle").text(s.name);
+    kb.append("text").attr("class", "lab strong").attr("x", (x0 + x1) / 2).attr("y", keysH + 21).attr("text-anchor", "middle").style("font-size", narrow ? "11px" : null).text(s.name);
+    // the range itself, as a coloured strip under its keys
+    kb.append("rect").attr("x", x0 + 1).attr("width", x1 - x0 - 2).attr("y", keysH + 3).attr("height", 5).attr("rx", 2).attr("fill", s.color);
     if (!narrow) {
-      kb.append("text").attr("class", "lab").attr("x", (x0 + x1) / 2).attr("y", keysH + 31).attr("text-anchor", "middle").text(`${NOTE(s.lo)}–${NOTE(s.hi)}`);
+      kb.append("text").attr("class", "lab").attr("x", (x0 + x1) / 2).attr("y", keysH + 35).attr("text-anchor", "middle").text(`${NOTE(s.lo)}–${NOTE(s.hi)}`);
     }
   }
   const keyG = g.append("g");
@@ -217,12 +219,27 @@ export function render(el, data, { width, height }) {
     .attr("text-anchor", "end")
     .style("font-size", "11px")
     .text((i) => (narrow && i % 2 && i !== nRows - 1 ? "" : shortDate(ps.dates[i])));
+  // where one pitch range ends and the next begins, continued up from the keyboard
+  mapG
+    .selectAll("line.range")
+    .data(SECTIONS.slice(1))
+    .join("line")
+    .attr("class", "range")
+    .attr("x1", (s) => L.span(s.lo, s.hi)[0])
+    .attr("x2", (s) => L.span(s.lo, s.hi)[0])
+    .attr("y1", 0)
+    .attr("y2", hKeys + 8)
+    .attr("stroke", C.ink)
+    .attr("stroke-width", 1.25);
   mapG
     .append("text")
     .attr("class", "lab")
     .attr("x", w)
     .attr("y", rowY(nRows - 1) - gapExtra / 2 + 2)
     .attr("text-anchor", "end")
+    .attr("stroke", C.surface)
+    .attr("stroke-width", 4)
+    .style("paint-order", "stroke")
     .text("Summer: no sessions");
   const gid = "map-gradient";
   const grad = svg.append("defs").append("linearGradient").attr("id", gid);

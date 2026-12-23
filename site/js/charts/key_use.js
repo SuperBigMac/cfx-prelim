@@ -1,5 +1,5 @@
 // How much each key had been played by each date: one bar per key above the keyboard, a slider
-// and Play button to step from delivery through the sessions, and a strip of the real dates
+// and a "Step through" button to go from delivery through the sessions, and a strip of the real dates
 // below with the days the play log has a file.
 import { d3, C, SECTIONS, SECTION, NOTE, frame, hover, keyLayout, drawKeys, parseDay, yLabel } from "../theme.js";
 import { dur, reduced } from "../motion.js";
@@ -17,7 +17,7 @@ function controls(fig, n) {
   box.className = "spec-controls";
   box.innerHTML = `
     <div class="player">
-      <button type="button" class="play" aria-label="Play from delivery through the sessions">Play</button>
+      <button type="button" class="play" aria-label="Step from delivery through the sessions">Step through</button>
       <input type="range" min="0" max="${n - 1}" value="0" step="1" aria-label="Date">
       <output class="when"></output>
     </div>`;
@@ -38,7 +38,7 @@ function go(i, animate) {
 function stop(box) {
   clearInterval(state.timer);
   state.timer = null;
-  box.querySelector(".play").textContent = "Play";
+  box.querySelector(".play").textContent = "Step through";
 }
 
 function start(box, n) {

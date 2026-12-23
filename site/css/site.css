@@ -110,7 +110,7 @@ h3 .num {
 
 .setup { margin: 0 0 1.2em; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.4em 1.2em; }
 .setup dt { font-weight: 600; }
-.setup dd { margin: 0; }
+.setup dd { margin: 0; grid-column: 2; }
 
 .note {
   font-size: var(--small);
@@ -262,7 +262,7 @@ table.list tbody th { font-weight: 600; white-space: nowrap; }
 @media (max-width: 560px) {
   :root { --text: 1.0625rem; }
   .setup { grid-template-columns: minmax(0, 1fr); }
-  .setup dd { margin-bottom: 0.6em; }
+  .setup dd { margin-bottom: 0.6em; grid-column: 1; }
   h3.finding { font-size: 1.4rem; }
 }
 
@@ -276,7 +276,7 @@ table.list tbody th { font-weight: 600; white-space: nowrap; }
 .player .play {
   font: 600 var(--small) / 1 var(--sans);
   background: var(--steel); color: #fff; border: 0; border-radius: 6px;
-  padding: 9px 16px; cursor: pointer; min-width: 4.6em;
+  padding: 9px 16px; cursor: pointer; min-width: 7.6em; white-space: nowrap;
 }
 .player input[type="range"] { flex: 1; min-width: 80px; accent-color: var(--steel); }
 .player .when { font-size: var(--small); color: var(--muted); white-space: nowrap; }

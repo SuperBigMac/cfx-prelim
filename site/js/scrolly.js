@@ -19,6 +19,8 @@ export function mountStory(story, scene, data) {
     scene.highlight?.(step, { animate });
   };
 
+  // the title first: its height decides how much room is left for the chart
+  if (title) title.textContent = scene.title(current);
   scene.render(area, data, size());
   show(current, false);
   onFirstView(area, () => {

@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """Load the site in headless Chromium at several widths and check it.
 
-Usage: python tools/check_site.py [screenshot_dir]
+Usage: python tools/check_site.py [screenshot_dir [width ...]]
+(give one width per process to check several widths at the same time)
 Needs Playwright with Chromium. Serves the repo root on a free local port.
 
 Fails (exit 1) if any number in the text is left empty, the browser logs an error, the page
@@ -67,6 +68,17 @@ def check(page, width, shots) -> list[str]:
     )
     if missing:
         problems.append(f"stories without a chart: {missing}")
+    spill = page.eval_on_selector_all(
+        ".story .chart-area",
+        "as => as.filter(a => a.scrollHeight > a.clientHeight + 1).map(a => a.closest('.story').dataset.story)",
+    )
+    if spill:
+        problems.append(f"charts taller than their pinned panel: {spill}")
+    columns = page.eval_on_selector_all(
+        ".setup dd", "ds => new Set(ds.map(d => d.getBoundingClientRect().left)).size"
+    )
+    if columns != 1:
+        problems.append(f"setup descriptions start in {columns} different columns")
     steps = page.eval_on_selector_all(
         ".story .step",
         "els => els.map(e => [e.closest('.story').dataset.story, e.dataset.step])",
@@ -106,12 +118,13 @@ def check(page, width, shots) -> list[str]:
 
 def main() -> int:
     shots = sys.argv[1] if len(sys.argv) > 1 else None
+    widths = [int(w) for w in sys.argv[2:]] or WIDTHS
     httpd = serve()
     base = f"http://127.0.0.1:{httpd.server_address[1]}/"
     problems = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        for width in WIDTHS:
+        for width in widths:
             page = browser.new_page()
             page.base = base
             problems += check(page, width, shots)
