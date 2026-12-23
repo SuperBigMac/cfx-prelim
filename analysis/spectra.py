@@ -12,8 +12,8 @@ partial amplitudes read at f_k = k f0 sqrt(1 + B k^2) where they stand >= 10 dB 
 noise, up to 5.5 kHz (11 kHz when f0 > 1 kHz). The two mics are averaged in linear amplitude.
 Amplitudes are reported as each partial's share of the note's total partial energy (dB), so a
 louder or quieter session doesn't look like a change in tone. The marker uses the study's own
-brightness value (sc_rel) for the same strikes. Writes site/data/spectra.json. No audio is
-written anywhere.
+brightness value (sc_rel) for the same strikes. Writes site/data/spectra.json. This
+script writes no audio; clips.py cuts the same strikes into the clips the chart plays.
 """
 
 import csv
@@ -115,9 +115,9 @@ def strike_rows(strikes_path: Path) -> list[dict]:
     ]
 
 
-def read_segment(paths, onset_s, held_s, sf):
+def read_segment(paths, onset_s, held_s, sf, post=0.2):
     """Read only the frames around one strike from a take that may be split over files."""
-    start_s, stop_s = onset_s - 0.7, onset_s + held_s + 0.2
+    start_s, stop_s = onset_s - 0.7, onset_s + held_s + post
     offset = 0
     for p in paths:
         info = sf.info(str(p))

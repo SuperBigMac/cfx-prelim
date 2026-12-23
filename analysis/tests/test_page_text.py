@@ -60,7 +60,16 @@ def test_key_use_figure_comes_before_the_dose_step():
     assert PAGE.index('data-chart="key_use"') < PAGE.index('data-step="plays"')
 
 
-@pytest.mark.parametrize("name", ["spectra", "key_use"])
-def test_silent_animations_are_not_called_play(name):
+def button_labels(name):
     js = (ROOT / "site" / "js" / "charts" / f"{name}.js").read_text(encoding="utf-8")
-    assert '"Play"' not in js and ">Play<" not in js
+    return '"Play"' in js, '"Step through"' in js
+
+
+def test_only_the_chart_with_sound_says_play():
+    assert button_labels("spectra") == (True, False)
+    assert button_labels("key_use") == (False, True)
+
+
+def test_the_page_says_what_the_clips_are():
+    assert "hear each session's recording" in TEXT
+    assert "there is no sound" not in TEXT
