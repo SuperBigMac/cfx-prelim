@@ -33,9 +33,40 @@ def serve():
     return httpd
 
 
+def check_audio(page, requests) -> list[str]:
+    """The spectrum chart's Play button: loads on demand, advances, stops, survives a failure."""
+    problems = []
+    fig = 'figure[data-chart="spectra"]'
+    clips = lambda: [u.rsplit("/", 1)[1] for u in requests if "/site/audio/" in u]
+    paused = lambda: page.eval_on_selector(f"{fig} audio", "a => a.paused")
+    label = lambda: page.inner_text(f"{fig} .play")
+    if clips():
+        problems.append(f"audio downloaded before Play: {clips()}")
+    page.click(f"{fig} .play")
+    page.wait_for_timeout(700)
+    if clips()[:1] != ["A1_2025-11-17.mp3"] or paused() or label() != "Pause":
+        problems.append(f"Play didn't start: {clips()}, {label()!r}")
+        return problems
+    page.eval_on_selector(f"{fig} audio", "a => { a.playbackRate = 16; }")
+    page.wait_for_timeout(900)
+    if page.input_value(f"{fig} input") != "1" or paused():
+        problems.append("playback didn't move on to the second session")
+    page.click(f'{fig} [data-note="A5"]')
+    if not paused() or label() != "Play":
+        problems.append("changing the note didn't stop the sound")
+    page.route("**/site/audio/A5_*", lambda r: r.fulfill(status=200, body="not audio"))
+    page.click(f"{fig} .play")
+    page.wait_for_timeout(500)
+    if label() != "Play" or "load" not in page.inner_text(f"{fig} .when"):
+        problems.append("a clip that can't be played isn't reported")
+    return problems
+
+
 def check(page, width, shots) -> list[str]:
     problems = []
     errors = []
+    requests = []
+    page.on("request", lambda r: requests.append(r.url))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_viewport_size({"width": width, "height": 900})
@@ -110,6 +141,7 @@ def check(page, width, shots) -> list[str]:
     )
     if visible < 15:
         problems.append(f"after resize only {visible} of 15 session dots are visible")
+    problems += check_audio(page, requests)
     if errors:
         problems.append(f"browser errors: {errors}")
 

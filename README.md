@@ -22,6 +22,9 @@ concert grand change as it is played in? Preliminary results, not peer reviewed.
     and loses others, so the site counts playing from the Jamcorder log.
   - `ring_time_check.py`: which low notes fail the decay fit, and the ring-time estimate with
     every fit kept.
+  - `spectra.py` and `clips.py`: the spectrum chart's numbers, and the 56 short recordings it
+    plays (`site/audio/`). Both need the raw audio, so they run on dysso-2. The clips are
+    public once merged to `main`, so listen to new ones for voices first.
   - `export_site_data.py`: writes the JSON the site reads.
 - `poster/`: the November 6 print poster (PDF, its screen view at `poster/`, and the scripts
   that made it). Kept as it was; a new print version can be made from the site later.

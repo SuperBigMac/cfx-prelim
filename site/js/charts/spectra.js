@@ -1,8 +1,9 @@
 // One note's partial spectrum, session by session. Bars are each partial's share of the note's
 // energy; the outline is each partial's middle value across the sessions; "Change" shows each
-// partial's difference from that middle value. "Step through" shows the sessions in turn (silently: the site has no audio).
+// partial's difference from that middle value. "Play" goes through the sessions with each one's
+// recording (analysis/clips.py); a clip is downloaded only when its turn comes.
 import { d3, C, frame, hover, parseDay, yLabel } from "../theme.js";
-import { dur, reduced } from "../motion.js";
+import { dur } from "../motion.js";
 
 const DULL = "#1f5f99";
 const BRIGHT = "#a0720a";
@@ -11,7 +12,7 @@ const MAX_K = { A1: 40, A3: 23, A5: 6, A6: 4 };
 const SECTION_OF = { A1: "bass", A3: "tenor", A5: "low treble", A6: "treble" };
 const fmtDay = d3.timeFormat("%b %-d, %Y");
 
-const state = { note: "A1", mode: "spectrum", i: 0, timer: null };
+const state = { note: "A1", mode: "spectrum", i: 0, playing: false, run: 0, timer: null };
 
 function median(xs) {
   const s = xs.filter((v) => v != null).sort((a, b) => a - b);
@@ -46,15 +47,17 @@ function controls(fig, data, rerender) {
       <button type="button" data-mode="change" aria-pressed="false">Change vs. middle</button>
     </div>
     <div class="player">
-      <button type="button" class="play" aria-label="Step through the sessions">Step through</button>
+      <button type="button" class="play" aria-label="Play each session's recording">Play</button>
       <input type="range" min="0" value="0" step="1" aria-label="Session">
       <output class="when"></output>
+      <audio preload="none"></audio>
     </div>`;
   fig.insertBefore(box, fig.firstChild);
   box.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.note) {
+      stop(box);
       state.note = b.dataset.note;
       for (const x of box.querySelectorAll("[data-note]")) x.setAttribute("aria-pressed", String(x === b));
       rerender(false);
@@ -63,7 +66,7 @@ function controls(fig, data, rerender) {
       for (const x of box.querySelectorAll("[data-mode]")) x.setAttribute("aria-pressed", String(x === b));
       rerender(true);
     } else if (b.classList.contains("play")) {
-      if (state.timer) stop(box);
+      if (state.playing) stop(box);
       else start(box, data, rerender);
     }
   });
@@ -75,24 +78,46 @@ function controls(fig, data, rerender) {
 }
 
 function stop(box) {
-  clearInterval(state.timer);
-  state.timer = null;
-  box.querySelector(".play").textContent = "Step through";
+  state.run += 1; // anything still pending from the last run is now ignored
+  clearTimeout(state.timer);
+  state.playing = false;
+  box.querySelector("audio").pause();
+  box.querySelector(".play").textContent = "Play";
 }
 
 function start(box, data, rerender) {
-  const n = noteModel(data, state.note).sessions.length;
-  if (state.i >= n - 1) state.i = 0;
+  const { sessions } = noteModel(data, state.note);
+  const { files } = data.clips[state.note];
+  const audio = box.querySelector("audio");
+  if (state.i >= sessions.length - 1) state.i = 0;
+  const run = ++state.run;
+  const current = () => run === state.run;
+  state.playing = true;
   box.querySelector(".play").textContent = "Pause";
-  rerender(true);
-  state.timer = setInterval(
-    () => {
-      if (state.i >= n - 1) return stop(box);
-      state.i += 1;
-      rerender(true);
-    },
-    reduced() ? 1400 : 1000,
-  );
+
+  const next = () => {
+    if (!current()) return;
+    if (state.i >= sessions.length - 1) return stop(box);
+    state.i += 1;
+    playSession();
+  };
+  const failed = () => {
+    if (!current()) return;
+    stop(box);
+    box.querySelector(".when").textContent = "The recording didn't load. Press Play to try again.";
+  };
+  const playSession = () => {
+    rerender(true);
+    const src = files[sessions[state.i].date];
+    if (!src) {
+      state.timer = setTimeout(next, 1000);
+      return;
+    }
+    audio.src = src;
+    audio.onended = next;
+    audio.play().catch(failed);
+  };
+  playSession();
 }
 
 export function render(el, data, fig) {
@@ -283,6 +308,7 @@ function draw(el, data, fig, animate) {
     .attr("stroke-width", (s) => (s.date === cur.date ? 2.5 : 0))
     .style("cursor", "pointer")
     .on("click", (e, s) => {
+      stop(box);
       state.i = M.sessions.indexOf(s);
       draw(el, data, fig, true);
     });
