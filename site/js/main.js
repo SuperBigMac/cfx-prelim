@@ -54,6 +54,7 @@ function fillValue(token, data) {
   if (parts[0] === "pmonly") return `±${f[parts[1]].pm.toFixed(1)}%`;
   if (parts[0] === "first_plays") return thousands(Math.round(data.use.sessions[0].log / 1000) * 1000);
   if (parts[0] === "early_unlogged") return thousands(Math.round(data.use.early_unlogged / 1000) * 1000);
+  if (parts[0] === "counter_first") return thousands(data.use.counter[0].plays);
   if (parts[0] === "april") return thousands(data.use.april[parts[1]]);
   if (parts[0] === "low_bass_pass") return `${Math.round(f.low_bass_pass[parts[1]] * 100)}%`;
   if (parts[0] === "corr_no_last") return data.use.corr_no_last.toFixed(2);

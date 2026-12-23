@@ -20,9 +20,17 @@ def test_low_bass_fails_on_the_fundamental_not_on_its_overtones(r):
     assert p["1"] < 0.4 and p["4"] > 0.85
 
 
-def test_failed_fits_have_a_weaker_fundamental(r):
-    b = r["bass_fundamental_db"]
-    assert b["failed"] < b["passed"] - 5
+def test_failed_low_notes_have_a_weaker_fundamental(r):
+    # same keys on both sides, so pitch is not mixed in
+    b = r["low_bass"]["fundamental_db"]
+    assert b["failed"] < b["passed"] - 3
+
+
+def test_loud_low_notes_pass_far_more_often_than_soft_ones(r):
+    s = r["low_bass"]["pass_by_loudness"]
+    assert s["soft"] == pytest.approx(0.108, abs=0.001)
+    assert s["loud"] == pytest.approx(0.490, abs=0.001)
+    assert s["soft"] < s["medium"] < s["loud"]
 
 
 def test_study_estimate_is_reproduced_and_every_fit_also_rises(r):

@@ -118,7 +118,8 @@ def findings(fx) -> dict:
         **{f"B1_tr{i}": effect(fx, f"tr{i}", "sc_rel", "B1") for i in (1, 2, 3, 4)},
         # ring_time_check.py: the same estimate without dropping poor fits
         "D1_every_fit": est(every["theta"], every["ci_lo"], every["ci_hi"]),
-        "low_bass_pass": ring["low_bass"]["pass_share"],
+        "low_bass_pass": ring["low_bass"]["pass_share"]
+        | ring["low_bass"]["pass_by_loudness"],
         # experiment 020 jackknife range of D1 (REPORT.md R5 table), 100 x log
         "D1_jackknife": [round(pct(4.10), 3), round(pct(5.23), 3)],
         # experiment 010: test of "same brightness trend in every register",

@@ -22,6 +22,10 @@ TEXT = " ".join(html.unescape(re.sub(r"<[^>]+>", "", PAGE)).split())
         "failed our checks",
         "the Jamcorder play log counts more",
         "aren't used yet",
+        "are simply very quiet",
+        "catching everything",
+        "not used in these results",
+        "haven't analysed it yet",
         "press Play",
         "Press Play",
     ],
@@ -42,6 +46,10 @@ def test_withdrawn_wording_is_gone(phrase):
         "misses whole stretches of playing",
         "coupled",
         "with every fit kept",
+        "The likelier reason",
+        "On October 21 the key counter already read",
+        "Both lines count notes played by hand",
+        "a typical key",
     ],
 )
 def test_asked_for_facts_are_there(phrase):
